@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cube Link</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:510px;background:#0b1019;color:#eff5ff;font:16px system-ui;padding:calc(32px + env(safe-area-inset-top)) 20px 44px}
+h1{font-size:36px;letter-spacing:-1.6px;margin:8px 0}small,output{color:#bbff68;letter-spacing:1px}section,fieldset{background:#161f2d;border:1px solid #25364c;border-radius:24px;margin:16px 0;padding:20px}
+button,input,select{width:100%;font:inherit;border:0;border-radius:13px;padding:14px;background:#29394f;color:inherit;margin:8px 0}
+button{background:#bbff68;color:#111c0a;font-weight:650}button:disabled,fieldset:disabled{opacity:.52}
+input[type=range]{accent-color:#62d7ff;padding:4px 0}p{color:#adc0d7;line-height:1.45;margin:10px 0}
+output{float:right}#symbol{float:right;font-size:60px;color:#62d7ff}label{display:block;margin-top:10px}
+</style></head><body>
+<div id="symbol" aria-hidden="true">❖</div><small>ESP32 • C6</small><h1>Cube Link</h1>
+<p id="status" role="status">Ready to pair</p>
+<section>
+<label>Connection<select id="transport"><option>Bluetooth LE</option><option>Wi-Fi</option></select></label>
+<p id="help"></p>
+<label>Display code<input id="code" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="8 characters"></label>
+<button id="connect">Connect</button></section>
+<fieldset id="panel" disabled>
+<small>ANIMATION</small>
+<label>Source<select id="mode"><option>Recorded demo</option><option>Quiet rotation</option><option>Phone microphone</option></select></label>
+<label>Rotation <output id="rpm">100%</output><input type="range" id="speed" max="200" value="100"></label>
+<label>Voxel intensity <output id="percent">100%</output><input type="range" id="light" value="100"></label>
+<p id="privacy">Microphone mode sends only volume levels. USB input takes priority.</p>
+<button id="reset">Restore demo</button></fieldset>
+<script type="module" src="/main.ts"></script></body></html>

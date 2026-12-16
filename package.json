@@ -1,0 +1,24 @@
+{
+  "name": "cube-link",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test.mjs",
+    "build": "tsc --noEmit && vite build"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "^7.3.2",
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "overrides": {
+    "tar": "8.1.9"
+  }
+}
