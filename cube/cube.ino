@@ -200,6 +200,7 @@ void loop() {
   static float angle = 0;
   static uint32_t previous = 0;
   uint32_t state = controls.load();
+  if ((state>>24)==2 && millis()-lastControl.load()>1500) state &= 0x00ffff00;
   angle += (now-previous)*.00001f*((state>>16)&255);
   previous = now;
   if (!connected && (state>>24)) {

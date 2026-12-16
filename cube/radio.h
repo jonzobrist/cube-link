@@ -5,6 +5,7 @@
 
 WebServer api(80);
 char pinCode[9], network[18], password[13];
+std::atomic<uint32_t> lastControl{0};
 std::atomic<uint32_t> controls{0x00646400}; // mode, speed, brightness, level
 constexpr char serviceId[] = "2bdc5040-0698-4264-a0dc-1114db55cb12";
 constexpr char controlId[] = "2bdc5041-0698-4264-a0dc-1114db55cb12";
@@ -18,6 +19,7 @@ bool command(const char *msg, size_t len) {
     value = value*16 + (isdigit(c) ? c-'0' : tolower(c)-'a'+10);
   }
   if ((value>>24)>2 || ((value>>16)&255)>200 || ((value>>8)&255)>100) return false;
+  lastControl.store(millis());
   controls.store(value);
   return true;
 }
