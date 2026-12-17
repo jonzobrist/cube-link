@@ -13,7 +13,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
 public class VoiceKeyboard extends InputMethodService {
-    private static native String decode(String path, short[] pcm);
+    private static native byte[] decode(String path, short[] pcm);
     private static final ExecutorService decoder = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Button talk;
@@ -119,7 +119,7 @@ public class VoiceKeyboard extends InputMethodService {
         enter.setContentDescription(submit?"Full send!":"Enter or editor action");
         talk.setEnabled(!password);
         talk.setText(readyLabel());
-        status.setText(password?"Password field • use another keyboard":"Parakeet 110M • offline");
+        status.setText(password?"Password field • use another keyboard":Models.active(this).label+" • offline");
     }
 
     private void cancel() {
@@ -183,21 +183,27 @@ public class VoiceKeyboard extends InputMethodService {
     }
 
     static synchronized String transcribe(android.content.Context context, short[] pcm) throws IOException {
-        System.loadLibrary("voice");
-        File file=new File(context.getNoBackupFilesDir(),"parakeet-2a817b96.tstt");
-        if(file.length()!=116518407L) {
-            File tmp=new File(context.getNoBackupFilesDir(),"parakeet.tmp");
-            try(InputStream in=context.getAssets().open("parakeet.tstt"); OutputStream out=new FileOutputStream(tmp)) {
-                byte[] buf=new byte[262144];
-                int n;
-                while((n=in.read(buf))>0) out.write(buf,0,n);
-            }
-            if(tmp.length()!=116518407L || !tmp.renameTo(file)) throw new IOException("Model extraction failed");
-            new File(context.getFilesDir(),"tiny-v1.tstt").delete();
+        if(pcm.length<4000) return "";
+        Models m=Models.active(context);
+        try {return runModel(context,m,pcm);}
+        catch(IOException failure) {
+            if(m==Models.parakeet) throw failure;
+            Models.prefs(context).edit().putString("active","parakeet").putString("choice","parakeet")
+                .putString("result","Switched to Parakeet after a decoder error.").apply();
+            return runModel(context,Models.parakeet,pcm);
         }
-        String text=pcm.length<4000?"":decode(file.getPath(),pcm);
-        if(text==null) throw new IOException();
-        return text;
+    }
+
+    static synchronized String runModel(android.content.Context context, Models m,short[] pcm) throws IOException {
+        System.loadLibrary("voice");
+        File file=m.file(context);
+        if(m==Models.parakeet) {
+            try {file=m.install(context,null);}
+            catch(Exception e) {throw new IOException("Cannot prepare Parakeet",e);}
+        }
+        byte[] text=decode(file.getPath(),pcm);
+        if(text==null) throw new IOException("Decoder failed for "+m.label);
+        return new String(text,java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private void submit(int id,short[] pcm,boolean done,AtomicBoolean decoding) {

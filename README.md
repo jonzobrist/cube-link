@@ -12,7 +12,7 @@ Dictate from an Android phone through an ESP32-C6-LCD-1.47 into Windows, macOS o
 
 ## Computer keyboard
 
-**Speech recognition runs on the Android phone.** The phone uses its microphone and the bundled English model. It sends animation levels and finished text to the paired cube. The computer receives text over USB. Neither the computer nor the ESP32 runs the model.
+**Speech recognition runs on the Android phone.** The phone uses its microphone and the selected English model. It sends animation levels and finished text to the paired cube. The computer receives text over USB. Neither the computer nor the ESP32 runs the model.
 
 ### Windows and Mac
 
@@ -58,7 +58,13 @@ Use Cube Link STT on an arm64 Android phone. Choose Android keyboard under Outpu
 
 Tap Enable keyboard, grant microphone access and enable Cube Link STT in Android's keyboard settings. Choose Cube Link STT with the keyboard picker in a text field. Hold the talk button, speak English, then release to type. Partial text appears as composing text and the final result replaces it. Recording stops after 20 seconds or on leaving the editor. Switch back with Keyboard. Password fields disable dictation.
 
-Both Android input modes use one bundled 116.5 MB int8 model. On first use the app extracts it into private storage for memory mapping. The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. The display receives seven quantized frequency levels. Computer mode also sends transcripts. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. The unpaired display plays a prerecorded envelope. A paired display defaults to quiet rotation.
+## Offline speech model
+
+Open **Offline speech model** on Android. The selection applies to USB computer dictation and the Android keyboard. Parakeet (116.5 MB) comes with the app. With internet access, choose Cohere Nano (446 MB) or Tiny (14 MB) and tap **Download and use**. Each file is checked against a pinned SHA-256 digest before activation. If connected to the cube’s Wi-Fi hotspot, switch to an internet connection for downloads. Speech stays on the phone.
+
+**Run Auto** tests installed models in order of size, largest first. It skips Cohere under memory pressure, with less than 1.2 GB available, or at moderate thermal stress. It looks for a warm average of 650 ms or less over three decodes of seven seconds of sample speech. It falls back to Tiny when installed or Parakeet otherwise. The choice persists until changed. Run it again after installing another model. This measures speed, not recognition accuracy. No microphone or cube is needed for this test.
+
+Parakeet is the default. On first use the app extracts it into private storage for memory mapping. The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. The display receives seven quantized frequency levels. Computer mode also sends transcripts. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. The unpaired display plays a prerecorded envelope. A paired display defaults to quiet rotation.
 
 ## Testing offline speech
 

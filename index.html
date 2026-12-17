@@ -32,7 +32,7 @@ summary{padding:16px 0;cursor:pointer}
 <small>OUTPUT</small>
 <select aria-label="Output" id="output"><option value="computer">Computer keyboard · USB</option><option value="android">Android keyboard</option><option value="visual">Animation only</option></select>
 <p id="route"></p>
-<small id="model" hidden>Parakeet 110M · English · Offline</small>
+<small id="model" hidden>English · Offline</small>
 <div id="live"><button id="toggle" disabled aria-pressed="false">Hold to talk</button>
 <button id="send" disabled style="background:#62d7ff;font-size:1.15rem" aria-label="Full send! Press Enter on the computer"><span aria-hidden="true">🏴‍☠️</span> Full send!</button>
 <button id="clear" style="background:#29394f;color:white">Clear unsent text</button>
@@ -48,9 +48,21 @@ summary{padding:16px 0;cursor:pointer}
 <label>Pause before typing<select id="pause"><option value="480">Short · 0.48 seconds</option><option value="960">Medium · 0.96 seconds</option><option value="1600">Long · 1.6 seconds</option></select></label>
 <label>Text delivery<select id="review"><option value="auto">Type after each pause</option><option value="review">Review before typing</option></select></label>
 </details>
-</div></section>
+</div>
+<details id="models" hidden><summary>Offline speech model</summary>
+<p>Applies to both keyboards. Auto tests installed models with a seven-second sample. Your microphone stays off during the test.</p>
+<label>English dictation<select id="modelChoice">
+<option value="auto">Auto · test this phone</option>
+<option value="cohere">Cohere Nano · 456M</option>
+<option value="parakeet">Parakeet · 110M · built in</option>
+<option value="tiny">Tiny · low memory</option>
+</select></label>
+<button id="applyModel">Run Auto</button>
+<p id="modelStatus" role="status"></p>
+<p>Downloads require internet. After setup, speech runs offline on your phone.</p>
+</details></section>
 <button id="disconnect" hidden>Disconnect cube</button>
-<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then hold the talk button and release to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Parakeet TDT-CTC 110M, converted to int8 by SPE Labs, CC BY 4.0.</p></section>
+<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then hold the talk button and release to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Parakeet and Tiny (CC BY 4.0), Cohere Nano (Apache 2.0). INT8 conversions by SPE Labs.</p></section>
 <fieldset id="panel" disabled>
 <small>ANIMATION</small>
 <label>Rotation <output id="rpm">100%</output><input type="range" id="speed" max="200" value="100"></label>

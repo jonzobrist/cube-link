@@ -11,6 +11,21 @@ public class KeyboardPlugin extends Plugin {
     private volatile int session;
     private volatile boolean capture;
     private final java.util.concurrent.ExecutorService speech=java.util.concurrent.Executors.newSingleThreadExecutor();
+    @PluginMethod public void models(PluginCall call) {
+        String choice=call.getString("choice");
+        if(choice==null) {call.resolve(Models.status(getContext()));return;}
+        if(capture) {call.reject("Finish speaking first.");return;}
+        speech.execute(()->{
+            try {
+                Models.select(getContext(),choice,pct->{
+                    JSObject data=new JSObject();
+                    data.put("percent",pct);
+                    notifyListeners("download",data);
+                });
+                call.resolve(Models.status(getContext()));
+            } catch(Exception|LinkageError e) {call.reject("Model setup failed. "+e.getMessage());}
+        });
+    }
     @PluginMethod public void enable(PluginCall call) {
         if(getPermissionState("mic")!=PermissionState.GRANTED) requestPermissionForAlias("mic",call,"settings");
         else settings(call);

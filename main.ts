@@ -29,10 +29,30 @@ help()
 
 const android=Capacitor.getPlatform()==='android'
 const setup=registerPlugin<{
+  models(opts:{choice?:string}):Promise<ModelState>,
   enable():Promise<void>,choose():Promise<void>,
   start(opts:{dictate:boolean,pauseMs:number}):Promise<void>, stop(opts:{discard:boolean}):Promise<void>,
   addListener(name:string,cb:(event:any)=>void):Promise<unknown>
 }>('KeyboardSetup')
+type ModelState={active:string,choice:string,result:string,cohere:boolean,tiny:boolean}
+const modelChoice=el('modelChoice') as HTMLSelectElement
+const applyModel=el('applyModel') as HTMLButtonElement
+const modelStatus=el('modelStatus')
+let configuring=false
+function showModels(state:ModelState) {
+  el('models').hidden=false
+  el('model').textContent=state.active+' · English · Offline'
+  modelChoice.value=state.choice
+  modelStatus.textContent='Using '+state.active+'. '+state.result
+  const update=()=>{
+    const id=modelChoice.value
+    applyModel.textContent=id==='auto'?'Run Auto':
+      id==='cohere' && !state.cohere?'Download and use · 446 MB':
+      id==='tiny' && !state.tiny?'Download and use · 14 MB':'Use this model'
+  }
+  modelChoice.onchange=update
+  update()
+}
 const output=el('output') as HTMLSelectElement
 const toggle=el('toggle') as HTMLButtonElement
 const meter=el('meter') as HTMLMeterElement
@@ -75,6 +95,7 @@ function syncButtons() {
   el('speechSettings').hidden=!android || output.value!=='computer'
   el('reviewBox').hidden=!reviewing()
   const locked=starting || live || draining || sendRequested || !!phrases.length
+  modelChoice.disabled=applyModel.disabled=locked || configuring
   pause.disabled=locked
   review.disabled=locked || !!draft.value
   draft.readOnly=locked
@@ -84,7 +105,7 @@ function syncButtons() {
   send.hidden=!android || output.value!=='computer'
   send.disabled=(reviewing() && (live || !!draft.value || !!phrases.length)) || starting || !active || sendRequested || draining
   talkMode.disabled=locked
-  toggle.disabled=(!hold() && starting) || !active || sendRequested || draining
+  toggle.disabled=configuring || (!hold() && starting) || !active || sendRequested || draining
   const label=draining?'Finishing…':live?(hold()?'Release to finish':'Turn off microphone'):
     starting?'Opening microphone…':hold()?'Hold to talk':'Turn on microphone'
   if(toggle.textContent!==label) toggle.textContent=label
@@ -141,6 +162,19 @@ function showOutput() {
 }
 output.onchange=showOutput
 if(android) {
+  void setup.models({}).then(showModels).catch(e=>el('model').textContent=e.message)
+  void setup.addListener('download',({percent})=>{
+    modelStatus.textContent=percent===100?'Verifying model…':'Downloading '+percent+'%'
+  })
+  applyModel.onclick=async()=>{
+    configuring=true
+    syncButtons()
+    const choice=modelChoice.value
+    modelStatus.textContent=choice==='auto'?'Testing installed models…':'Preparing model…'
+    try {showModels(await setup.models({choice}))}
+    catch(e:any) {modelStatus.textContent=e.message}
+    finally {configuring=false;syncButtons()}
+  }
   el('enable').onclick=()=>setup.enable().catch(e=>el('status').textContent=e.message)
   el('choose').onclick=()=>setup.choose().catch(e=>el('status').textContent=e.message)
   void setup.addListener('level',({packed})=>{
@@ -177,7 +211,7 @@ if(android) {
 }
 showOutput()
 async function changeMic(press?:AbortSignal) {
-  if(starting || draining || sendRequested) return
+  if(configuring || starting || draining || sendRequested) return
   if(!active) {el('status').textContent='Connect your cube first.';return}
   const run=generation
   starting=true

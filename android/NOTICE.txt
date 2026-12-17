@@ -3,3 +3,8 @@ https://huggingface.co/nvidia/parakeet-tdt_ctc-110m
 Converted to tstt with the TDT head, int8 quantization and layer norm folding by SPE Labs.
 Creative Commons Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 Speech engine by SPE Labs https://github.com/spelabs-ai/tstt (MIT, see tstt-license.txt)
+
+Optional INT8 conversions by SPE Labs
+NVIDIA stt_en_conformer_ctc_small https://huggingface.co/nvidia/stt_en_conformer_ctc_small (CC BY 4.0)
+CohereLabs https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano (Apache 2.0)
+Benchmark excerpt from SPE Labs tstt web/demo/dictation.m4a.
