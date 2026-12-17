@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Cube Link</string>
-    <string name="title_activity_main">Cube Link</string>
+    <string name="app_name">Cube Link Pair</string>
+    <string name="title_activity_main">Cube Link Pair</string>
     <string name="package_name">com.jonzobrist.cubelink</string>
     <string name="custom_url_scheme">com.jonzobrist.cubelink</string>
 </resources>

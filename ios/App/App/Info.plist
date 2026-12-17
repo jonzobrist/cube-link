@@ -39,6 +39,8 @@
 	<string>Connect to your Cube Link display.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Control the display over its Wi-Fi network.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan the pairing code on your Cube Link display.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Animate the cube with sound levels.</string>
 	<key>UILaunchStoryboardName</key>

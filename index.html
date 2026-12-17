@@ -14,7 +14,9 @@ output{float:right}#symbol{float:right;font-size:60px;color:#62d7ff}label{displa
 <section>
 <label>Connection<select id="transport"><option>Bluetooth LE</option><option>Wi-Fi</option></select></label>
 <p id="help"></p>
-<label>Display code<input id="code" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="8 characters"></label>
+<button id="scan">Scan cube with camera</button>
+<video hidden playsinline muted id="camera" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px"></video>
+<p id="saved"></p>
 <button id="connect">Connect</button></section>
 <fieldset id="panel" disabled>
 <small>ANIMATION</small>

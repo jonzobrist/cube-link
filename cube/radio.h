@@ -1,62 +1,168 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <NimBLEDevice.h>
+#include <Preferences.h>
 #include <atomic>
+#include <mutex>
+#include <psa/crypto.h>
+#include <qrcode.h>
 
 WebServer api(80);
-char pinCode[9], network[18], password[13];
-std::atomic<uint32_t> lastControl{0};
-std::atomic<uint32_t> controls{0x00646400}; // mode, speed, brightness, level
+Preferences prefs;
+char network[18], password[13];
+std::atomic<uint32_t> lastControl{0}, controls{0x00646400};
+std::atomic<bool> paired{false};
+std::mutex guard;
+uint8_t secret[16], challenge[16];
 constexpr char serviceId[] = "2bdc5040-0698-4264-a0dc-1114db55cb12";
 constexpr char controlId[] = "2bdc5041-0698-4264-a0dc-1114db55cb12";
+constexpr char nonceId[] = "2bdc5042-0698-4264-a0dc-1114db55cb12";
+NimBLECharacteristic *nonceChar;
 
-bool command(const char *msg, size_t len) {
-  if (len != 16 || memcmp(msg, pinCode, 8)) return false;
-  uint32_t value = 0;
-  for (int i=8; i<16; ++i) {
-    char c = msg[i];
-    if (!isxdigit(c)) return false;
-    value = value*16 + (isdigit(c) ? c-'0' : tolower(c)-'a'+10);
+String hexBytes(const uint8_t *b,int n) {
+  String out;
+  for(int i=0;i<n;i++) {
+    char s[3];
+    snprintf(s,sizeof(s),"%02X",b[i]);
+    out += s;
   }
-  if ((value>>24)>2 || ((value>>16)&255)>200 || ((value>>8)&255)>100) return false;
-  lastControl.store(millis());
-  controls.store(value);
+  return out;
+}
+
+bool mac(uint8_t domain,const uint8_t *body,uint8_t *out) {
+  uint8_t data[21], digest[32];
+  data[0]=domain;
+  memcpy(data+1,challenge,16);
+  memcpy(data+17,body,4);
+  psa_key_attributes_t attr=PSA_KEY_ATTRIBUTES_INIT;
+  psa_set_key_type(&attr,PSA_KEY_TYPE_HMAC);
+  psa_set_key_usage_flags(&attr,PSA_KEY_USAGE_SIGN_MESSAGE);
+  psa_set_key_algorithm(&attr,PSA_ALG_HMAC(PSA_ALG_SHA_256));
+  psa_key_id_t id;
+  if(psa_import_key(&attr,secret,16,&id)!=PSA_SUCCESS) return false;
+  size_t len=0;
+  auto result=psa_mac_compute(id,PSA_ALG_HMAC(PSA_ALG_SHA_256),data,sizeof(data),digest,sizeof(digest),&len);
+  psa_destroy_key(id);
+  if(result!=PSA_SUCCESS || len!=32) return false;
+  memcpy(out,digest,16);
+  return true;
+}
+
+void rotateNonce() {
+  esp_fill_random(challenge,16);
+  challenge[0]=paired ? 1 : 0;
+  nonceChar->setValue(challenge,16);
+}
+
+// The first authenticated packet binds a phone. Later packets carry controls.
+bool command(const uint8_t *msg,size_t len,uint8_t *reply) {
+  std::lock_guard<std::mutex> lock(guard);
+  uint8_t tag[16];
+  if(len!=20 || !mac(1,msg,tag)) return false;
+  volatile unsigned diff=0;
+  for(int i=0;i<16;i++) diff=diff | (tag[i]^msg[i+4]);
+  if(diff || !mac(2,msg,reply)) return false;
+  if(!paired) {
+    uint8_t owner[16];
+    if(!mac(3,msg,owner) || prefs.putBytes("owner",owner,16)!=16) return false;
+    memcpy(secret,owner,16);
+    paired=true;
+  } else {
+    if(msg[0]>2 || msg[1]>200 || msg[2]>100) return false;
+    lastControl.store(millis());
+    controls.store((uint32_t(msg[0])<<24)|(msg[1]<<16)|(msg[2]<<8)|msg[3]);
+  }
+  rotateNonce();
   return true;
 }
 
 class Input : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic *ch, NimBLEConnInfo &) override {
-    auto msg = ch->getValue();
-    bool ok = command((const char*)msg.data(), msg.size());
-    ch->setValue(ok ? "OK" : "ERR");
+    auto msg=ch->getValue();
+    uint8_t reply[16];
+    if(command(msg.data(),msg.size(),reply)) ch->setValue(reply,16);
+    else ch->setValue("ERR");
   }
 };
 
+void drawCode(esp_qrcode_handle_t qr) {
+  int n=esp_qrcode_get_size(qr), scale=160/(n+8), origin=(172-n*scale)/2;
+  lcd.fillRect(6,156,160,160,0xffff);
+  for(int y=0;y<n;y++) for(int x=0;x<n;x++)
+    if(esp_qrcode_get_module(qr,x,y)) lcd.fillRect(origin+x*scale,150+origin+y*scale,scale,scale,0);
+}
+
+bool compact=true;
+void pairingScreen() {
+  static uint32_t held=0;
+  if(digitalRead(9)==HIGH) held=0;
+  else if(!held) held=millis();
+  else if(millis()-held>=5000) {
+    std::lock_guard<std::mutex> lock(guard);
+    if(!prefs.isKey("owner") || prefs.remove("owner")) ESP.restart();
+    held=0;
+  }
+  if(compact && paired) {
+    compact=false;
+    lcd.fillScreen(0);
+    lcd.setCursor(12,12);
+    lcd.printf("%s  LINKED\n  Wi-Fi %s",network,password);
+  }
+}
+
 void startRadio() {
+  pinMode(9,INPUT_PULLUP);
   WiFi.mode(WIFI_AP);
   snprintf(network,sizeof(network),"Cube-%04X",(unsigned)(ESP.getEfuseMac()>>32)&65535);
   snprintf(password,sizeof(password),"%08X%04X",(unsigned)esp_random(),(unsigned)esp_random()&65535);
-  snprintf(pinCode,sizeof(pinCode),"%08X",(unsigned)esp_random());
-  bool online = WiFi.softAP(network,password);
-  lcd.setCursor(8,12);
-  lcd.printf("%s\n Wi-Fi  %s\n Code   %s",online ? network : "Wi-Fi offline",password,pinCode);
-  api.on("/control",HTTP_POST,[](){
-    String msg = api.arg("plain");
-    bool ok = command(msg.c_str(),msg.length());
-    api.send(ok ? 200 : 403,"text/plain",ok ? "OK" : "ERR");
-  });
-  api.begin();
+  WiFi.softAP(network,password);
+  if(psa_crypto_init()!=PSA_SUCCESS || !prefs.begin("cubelink",false)) {
+    lcd.println("Storage/crypto error");
+    return;
+  }
+  paired=prefs.getBytesLength("owner")==16 && prefs.getBytes("owner",secret,16)==16;
+  if(!paired) {
+    esp_fill_random(secret,16);
+    lcd.setCursor(9,3);
+    lcd.printf("%s  SCAN TO PAIR",network);
+    lcd.setCursor(15,141);
+    lcd.printf("Wi-Fi %s",password);
+    auto cfg=ESP_QRCODE_CONFIG_DEFAULT();
+    cfg.display_func=drawCode;
+    cfg.qrcode_ecc_level=ESP_QRCODE_ECC_MED;
+    String payload=String("CL2:")+(network+5)+":"+hexBytes(secret,16);
+    esp_qrcode_generate(&cfg,payload.c_str());
+  }
   NimBLEDevice::init(network);
-  auto server = NimBLEDevice::createServer();
+  auto server=NimBLEDevice::createServer();
   server->advertiseOnDisconnect(true);
-  auto svc = server->createService(serviceId);
-  auto ch = svc->createCharacteristic(controlId,NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::READ,20);
+  auto svc=server->createService(serviceId);
+  nonceChar=svc->createCharacteristic(nonceId,NIMBLE_PROPERTY::READ,16);
+  rotateNonce();
+  auto ch=svc->createCharacteristic(controlId,NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::READ,20);
   static Input input;
   ch->setCallbacks(&input);
   svc->start();
-  auto adv = NimBLEDevice::getAdvertising();
+  auto adv=NimBLEDevice::getAdvertising();
   adv->addServiceUUID(serviceId);
   adv->enableScanResponse(true);
   adv->setName(network);
   adv->start();
+  api.on("/challenge",HTTP_GET,[](){
+    std::lock_guard<std::mutex> lock(guard);
+    api.sendHeader("Cache-Control","no-store");
+    api.send(200,"text/plain",hexBytes(challenge,16));
+  });
+  api.on("/control",HTTP_POST,[](){
+    String body=api.arg("plain");
+    uint8_t msg[20], reply[16];
+    bool ok=body.length()==40;
+    for(int i=0;ok && i<40;i++) ok=isxdigit(body[i]);
+    if(ok) {
+      for(int i=0;i<20;i++) msg[i]=strtoul(body.substring(i*2,i*2+2).c_str(),nullptr,16);
+      ok=command(msg,20,reply);
+    }
+    api.send(ok?200:403,"text/plain",ok?hexBytes(reply,16):String("ERR"));
+  });
+  api.begin();
 }

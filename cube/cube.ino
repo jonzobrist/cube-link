@@ -91,7 +91,7 @@ void setup() {
 }
 
 Point project(Vec v) {
-  float f = widthPx * 2.48f / (9.5f-v.z);
+  float f = widthPx * (compact ? 1.68f : 2.48f) / (9.5f-v.z);
   return {int(widthPx/2 + f*v.x), int(heightPx/2 - f*v.y)};
 }
 
@@ -187,8 +187,9 @@ void render(float t) {
   }
   drawMs = millis()-start;
   lcd.startWrite();
-  lcd.setAddrWindow(0, (320-heightPx)/2, widthPx, heightPx);
-  SPI.writeBytes(reinterpret_cast<uint8_t*>(frame.getBuffer()), widthPx*heightPx*2);
+  int rows = compact ? 124 : heightPx;
+  lcd.setAddrWindow(0, compact ? 14 : 60, widthPx, rows);
+  SPI.writeBytes(reinterpret_cast<uint8_t*>(frame.getBuffer()+widthPx*((heightPx-rows)/2)), widthPx*rows*2);
   lcd.endWrite();
   sendMs = millis()-start-drawMs;
 }
@@ -197,6 +198,7 @@ void loop() {
   uint32_t now = millis();
   update(now);
   api.handleClient();
+  pairingScreen();
   static float angle = 0;
   static uint32_t previous = 0;
   uint32_t state = controls.load();

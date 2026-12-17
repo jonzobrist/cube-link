@@ -4,14 +4,17 @@ Control a 343-voxel animation on the ESP32-C6-LCD-1.47 from Android or iPhone. C
 
 ## Pair a phone
 
-1. Power up the board running the firmware below. The top of its screen shows a Cube name, Wi-Fi password and separate control code. Both credentials change on reboot.
-2. For **Bluetooth LE**, enable Bluetooth, enter the display code in Cube Link, tap Connect and select the matching Cube name. Allow Nearby Devices access if prompted.
-3. For **Wi-Fi**, join the displayed network in phone settings with its Wi-Fi password. Stay connected despite the no-internet warning. Select Wi-Fi in Cube Link, enter the control code and tap Connect. Allow local network access.
-4. Set rotation from stationary to double speed and adjust voxel intensity. Switch between the recorded demo, quiet rotation and live phone volume. Restore demo resets both sliders.
+1. Flash the matching v2 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
+2. Open **Cube Link Pair** on Android or **Cube Link** on iPhone. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
+3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. For Wi-Fi, join the displayed Cube network using the Wi-Fi password shown on the LCD, stay connected without internet, select Wi-Fi and connect. The Wi-Fi password changes on each reboot.
+4. Hold BOOT on the running board for five seconds and release to forget the phone and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
+5. Set rotation from stationary to double speed and adjust voxel intensity. Switch between the recorded demo, quiet rotation and live phone volume. Restore demo resets both sliders.
 
 Microphone mode sends one peak level per update. Audio stays on the phone. Live levels expire after 1.5 seconds. The original USB audio stream takes priority. Speech recognition still runs separately on a computer using [tstt](https://github.com/spelabs-ai/tstt). The phone app controls the display and does not transcribe.
 
-The code prevents accidental control by nearby devices. BLE writes use no bonding and HTTP runs over the board's password-protected Wi-Fi. Use in trusted surroundings. Settings are volatile and connecting applies the phone's current controls.
+## Pairing model
+
+A stationary QR carries the board name suffix and a 128-bit setup secret. The animation stays outside its quiet zone. The first authenticated exchange derives an owner key that survives reboots. The app saves it in platform secure storage and the board in NVS. A fresh challenge and distinct HMAC-SHA256 tags authenticate commands and acknowledgments. The protocol rejects replay of accepted commands. It does not encrypt animation settings, protect against relays, or defend against physical flash extraction. Keep setup out of view of other cameras. This custom protocol has not been independently audited.
 
 ## Mobile builds
 
@@ -45,6 +48,6 @@ arduino-cli compile --fqbn "$board" --output-dir build cube
 arduino-cli upload --fqbn "$board" --input-dir build -p /dev/ttyACM0 cube
 ```
 
-The app sends 16 ASCII characters to the read/write characteristic in [radio.h](cube/radio.h) or POSTs plain text to http://192.168.4.1/control. The first eight are the uppercase display code. Four hexadecimal bytes follow for mode (0–2), speed (0–200), intensity (0–100) and volume (0–255). Read back OK or ERR.
+The 20-byte command contains four bytes of phone randomness during pairing or mode, speed, intensity and volume during control, followed by a 16-byte tag. Bluetooth uses the challenge and command characteristics in [radio.h](cube/radio.h). Wi-Fi uses GET /challenge and POST /control with hexadecimal encoding at 192.168.4.1.
 
 Animation and recorded envelope adapted from SPE Labs' [tstt](https://github.com/spelabs-ai/tstt) under the [MIT license](LICENSE).

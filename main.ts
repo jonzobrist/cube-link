@@ -1,13 +1,16 @@
 import { CapacitorHttp } from '@capacitor/core'
-import { BleClient, textToDataView, dataViewToText } from '@capacitor-community/bluetooth-le'
-import { packet } from './protocol.js'
+import { BleClient } from '@capacitor-community/bluetooth-le'
+import {SecureStoragePlugin as store} from 'capacitor-secure-storage-plugin'
+import {bytesToHex,hexToBytes} from '@noble/hashes/utils'
+import {scan} from './camera'
+import { packet, sign } from './protocol.js'
 
 const service = '2bdc5040-0698-4264-a0dc-1114db55cb12'
 const characteristic = '2bdc5041-0698-4264-a0dc-1114db55cb12'
 const el = (id:string) => document.getElementById(id)!
 const transport = el('transport') as HTMLSelectElement
 const mode = el('mode') as HTMLSelectElement
-const code = el('code') as HTMLInputElement
+
 const speed = el('speed') as HTMLInputElement
 const light = el('light') as HTMLInputElement
 const connect = el('connect') as HTMLButtonElement
@@ -18,7 +21,7 @@ const samples = new Uint8Array(512)
 function help() {
   el('help').textContent = transport.selectedIndex ?
     'Join Cube-XXXX in Wi-Fi settings with the Wi-Fi password on the screen. Stay connected without internet.' :
-    'Enter the code on the cube, then select its Cube-XXXX name nearby.'
+    'Scan the code below the cube. Keep other cameras away until pairing finishes.'
 }
 transport.onchange = help
 help()
@@ -69,17 +72,101 @@ function message() {
     analyser.getByteTimeDomainData(samples)
     for (const v of samples) peak = Math.max(peak,Math.abs(v-128))
   }
-  return packet(code.value,mode.selectedIndex,+speed.value,+light.value,Math.min(255,peak*5))
+  return packet(mode.selectedIndex,+speed.value,+light.value,Math.min(255,peak*5))
+}
+const nonceId = service.replace('5040','5042')
+const url='http://192.168.4.1'
+const options={connectTimeout:3000,readTimeout:3000}
+const bytes=(view:DataView)=>new Uint8Array(view.buffer,view.byteOffset,view.byteLength)
+async function nonce() {
+  if(device) return bytes(await BleClient.read(device,service,nonceId))
+  const r=await CapacitorHttp.get({url:url+'/challenge',...options})
+  return hexToBytes(String(r.data))
+}
+async function exchange(signed:ReturnType<typeof sign>) {
+  let reply
+  if(device) {
+    await BleClient.write(device,service,characteristic,new DataView(signed.data.buffer))
+    reply=bytesToHex(bytes(await BleClient.read(device,service,characteristic)))
+  } else {
+    const r=await CapacitorHttp.post({url:url+'/control',headers:{'Content-Type':'text/plain'},data:bytesToHex(signed.data),...options})
+    reply=String(r.data).toLowerCase()
+  }
+  if(reply!==signed.ack) throw Error('Could not verify this cube. Check the name and rescan if needed.')
+}
+type Owner={name:string,key:string}
+let owner:Owner|undefined, candidate:Owner|undefined
+const scanButton=el('scan') as HTMLButtonElement
+const video=el('camera') as HTMLVideoElement
+let scanning:AbortController|undefined
+async function load(key:string):Promise<Owner|undefined> {
+  try {return JSON.parse((await store.get({key})).value)} catch {return undefined}
+}
+async function save(key:string,value:Owner) {
+  if(!(await store.set({key,value:JSON.stringify(value)})).value) throw Error('Could not save pairing.')
+}
+function refresh() {
+  el('saved').textContent=owner ? 'Saved • '+owner.name : 'No saved cube'
+  connect.hidden=!owner
+  scanButton.hidden=active
+  scanButton.textContent=owner?'Pair another cube':'Scan cube with camera'
+}
+refresh()
+scanButton.disabled=true
+load('owner').then(async saved=>{
+  owner=saved ?? await load('pending')
+  refresh()
+  scanButton.disabled=false
+})
+scanButton.onclick=async()=>{
+  if(scanning) {scanning.abort(); return}
+  scanning=new AbortController()
+  connect.disabled=transport.disabled=true
+  scanButton.textContent='Cancel scan'
+  video.hidden=false
+  el('status').textContent='Center the square code below the moving cube.'
+  try {
+    candidate=await scan(video,scanning.signal)
+    if(!candidate) el('status').textContent='Scan canceled'
+  } catch(e) {
+    el('status').textContent=e instanceof Error ? e.message : 'Check camera permission.'
+  } finally {
+    scanning=undefined
+    video.hidden=true
+    connect.disabled=transport.disabled=false
+    refresh()
+  }
+  if(candidate) connect.click()
+}
+async function locate(name:string) {
+  let found=''
+  try {
+    await BleClient.requestLEScan({services:[service]},result=>{
+      if(result.localName===name || result.device.name===name) found=result.device.deviceId
+    })
+    for(let i=0;i<80&&!found;i++) await new Promise(resolve=>setTimeout(resolve,125))
+  } finally {await BleClient.stopLEScan()}
+  if(!found) throw Error(name+' not found. Check Bluetooth and move closer.')
+  return found
+}
+async function authenticate() {
+  const n=await nonce()
+  if(candidate) {
+    if(n[0]!==0) throw Error('Already paired. Hold BOOT for five seconds to reset.')
+    const proof=sign(candidate.key,n,crypto.getRandomValues(new Uint8Array(4)))
+    const next={name:candidate.name,key:proof.owner}
+    await save('pending',next)
+    await exchange(proof)
+    owner=next
+    await save('owner',next)
+    await store.remove({key:'pending'})
+  }
+  await write()
 }
 async function write() {
-  const data = message()
-  if (device) {
-    await BleClient.write(device,service,characteristic,textToDataView(data))
-    return dataViewToText(await BleClient.read(device,service,characteristic))
-  }
-  const response = await CapacitorHttp.post({url:'http://192.168.4.1/control',
-    headers:{'Content-Type':'text/plain'},data,connectTimeout:3000,readTimeout:3000})
-  return response.data
+  const n=await nonce()
+  if(!owner || n[0]!==1) throw Error('Scan the new pairing code.')
+  await exchange(sign(owner.key,n,message()))
 }
 async function closeLink(reason:string) {
   active = false
@@ -89,7 +176,8 @@ async function closeLink(reason:string) {
   const id = device
   device = ''
   if (id) await BleClient.disconnect(id).catch(()=>{})
-  transport.disabled = code.disabled = false
+  transport.disabled = scanButton.disabled = false
+  refresh()
   connect.textContent = 'Connect'
   el('status').textContent = reason
 }
@@ -100,25 +188,25 @@ connect.onclick = async () => {
       await closeLink('Disconnected')
       return
     }
-    message()
-    transport.disabled = code.disabled = true
+    if(!candidate && !owner) return
+    transport.disabled = scanButton.disabled = true
     el('status').textContent = 'Connecting…'
     if (!transport.selectedIndex) {
       await BleClient.initialize({androidNeverForLocation:true})
-      const chosen = await BleClient.requestDevice({services:[service]})
-      device = chosen.deviceId
+      device = await locate((candidate ?? owner)!.name)
       await BleClient.connect(device,id=>{if(device===id) void closeLink('Bluetooth disconnected')})
     }
-    if (await write() !== 'OK') throw Error('Check the display code.')
+    await authenticate()
     active = true
     panel.disabled = false
     connect.textContent = 'Disconnect'
     el('status').textContent = 'Connected via '+transport.value
   } catch(e) {
     await closeLink(e instanceof Error ? e.message : 'Check connection and code.')
-  } finally { connect.disabled = false }
+  } finally { candidate=undefined; refresh(); connect.disabled = scanButton.disabled = false }
 }
 document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) scanning?.abort()
   if (document.hidden && mode.selectedIndex===2) {
     stopMic()
     mode.selectedIndex = 0
@@ -132,7 +220,7 @@ setInterval(async()=>{
   dirty = false
   last = Date.now()
   try {
-    if (await write() !== 'OK') throw Error()
+    await write()
   } catch {
     if (active) await closeLink('Connection lost. Check the display and reconnect.')
   } finally { busy = false }
