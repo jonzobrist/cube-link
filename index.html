@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cube Link</title>
+<title>Cube Link STT</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:510px;background:#0b1019;color:#eff5ff;font:16px system-ui;padding:calc(32px + env(safe-area-inset-top)) 20px 44px}
 h1{font-size:36px;letter-spacing:-1.6px;margin:8px 0}small,output{color:#bbff68;letter-spacing:1px}section,fieldset{background:#161f2d;border:1px solid #25364c;border-radius:24px;margin:16px 0;padding:20px}
@@ -8,8 +8,8 @@ button,input,select{width:100%;font:inherit;border:0;border-radius:13px;padding:
 button{background:#bbff68;color:#111c0a;font-weight:650}button:disabled,fieldset:disabled{opacity:.52}
 input[type=range]{accent-color:#62d7ff;padding:4px 0}p{color:#adc0d7;line-height:1.45;margin:10px 0}
 output{float:right}#symbol{float:right;font-size:60px;color:#62d7ff}label{display:block;margin-top:10px}
-</style></head><body>
-<div id="symbol" aria-hidden="true">❖</div><small>ESP32 • C6</small><h1>Cube Link</h1>
+button[aria-pressed=true]{background:#ffab92}</style></head><body>
+<div id="symbol" aria-hidden="true">❖</div><small>ESP32 • C6</small><h1>Cube Link STT</h1>
 <p id="status" role="status">Ready to pair</p>
 <section>
 <label>Connection<select id="transport"><option>Bluetooth LE</option><option>Wi-Fi</option></select></label>
@@ -18,12 +18,18 @@ output{float:right}#symbol{float:right;font-size:60px;color:#62d7ff}label{displa
 <video hidden playsinline muted id="camera" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px"></video>
 <p id="saved"></p>
 <button id="connect">Connect</button></section>
-<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Voice in Android settings. Choose it in any text field, then tap Dictate. Tap Stop and type to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Conformer CTC Small, converted to int8 by SPE Labs, CC BY 4.0.</p></section>
+<section>
+<small>OUTPUT</small>
+<select aria-label="Output" id="output"><option value="computer">Computer keyboard · USB</option><option value="android">Android keyboard</option><option value="visual">Animation only</option></select>
+<p id="route"></p>
+<div id="live"><button id="toggle" disabled aria-pressed="false">Turn on microphone</button>
+<meter id="meter" min="0" max="15" value="0" style="width:100%" aria-label="Microphone level"></meter>
+<p id="transcript" aria-live="polite"></p></div></section>
+<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then tap Dictate. Tap Stop and type to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Conformer CTC Small, converted to int8 by SPE Labs, CC BY 4.0.</p></section>
 <fieldset id="panel" disabled>
 <small>ANIMATION</small>
-<label>Source<select id="mode"><option>Sample audio levels</option><option selected>Quiet rotation</option><option>Phone microphone</option></select></label>
 <label>Rotation <output id="rpm">100%</output><input type="range" id="speed" max="200" value="100"></label>
 <label>Voxel intensity <output id="percent">100%</output><input type="range" id="light" value="100"></label>
 <p id="privacy">Phone microphone animates the display with seven frequency bands. USB input takes priority.</p>
-<button id="reset">Reset to quiet</button></fieldset>
+<button id="reset">Reset animation</button></fieldset>
 <script type="module" src="/main.ts"></script></body></html>

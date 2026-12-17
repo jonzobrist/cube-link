@@ -91,6 +91,11 @@ final class CubeStream extends BluetoothGattCallback {
     // Goertzel filters across the English speech range. One level per column.
     void audio(short[] pcm,int end) {
         if(closed) return;
+        int packed=levels(pcm,end);
+        latest.poll();
+        latest.offer(new byte[]{(byte)(packed>>>24),(byte)(packed>>>16),(byte)(packed>>>8),(byte)packed});
+    }
+    static int levels(short[] pcm,int end) {
         int packed=10;
         for(int freq:new int[]{125,250,500,875,1500,2500,4000}) {
             double coeff=2*Math.cos(2*Math.PI*freq/16000),a=0,b=0;
@@ -102,7 +107,6 @@ final class CubeStream extends BluetoothGattCallback {
             double db=10*Math.log10(1+(a*a+b*b-coeff*a*b)/(512*512));
             packed=(packed<<4)|Math.min(15,Math.max(0,(int)((db-12)*.38)));
         }
-        latest.poll();
-        latest.offer(new byte[]{(byte)(packed>>>24),(byte)(packed>>>16),(byte)(packed>>>8),(byte)packed});
+        return packed;
     }
 }

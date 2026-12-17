@@ -20,3 +20,11 @@ assert.deepEqual([...spectrum(bins)],[160,0,0,0])
 bins[0]=255
 assert.deepEqual([...spectrum(bins)],[175,0,0,0])
 assert.deepEqual([...spectrum(bins.fill(255))],[175,255,255,255])
+import {textFrame} from './protocol.js'
+const pad=createHmac('sha256',Buffer.from(key,'hex')).update(Buffer.concat([Buffer.of(4),nonce,Buffer.alloc(4)])).digest()
+for(const chunk of ['a','ab','abc']) {
+  const frame=textFrame(key,nonce,chunk)
+  assert.equal(frame[0],176+chunk.length)
+  assert.equal([...frame.slice(1,1+chunk.length)].map((b,i)=>String.fromCharCode(b^pad[i])).join(''),chunk)
+}
+assert.throws(()=>textFrame(key,nonce,'a\n'))

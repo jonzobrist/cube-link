@@ -48,6 +48,44 @@ bool mac(uint8_t domain,const uint8_t *body,uint8_t *out) {
   return true;
 }
 
+// The receiver periodically announces itself. Only complete printable lines
+// are delivered, never key codes or newline characters from the sender.
+std::atomic<uint32_t> receiverSeen{0};
+bool usbText(const uint8_t *msg) {
+  static char line[481];
+  static unsigned used=0;
+  static bool open=false;
+  static uint32_t last=0;
+  uint32_t seen=receiverSeen.load();
+  if(!seen || millis()-seen>3000) return false;
+  if(msg[0]==0xB0) {
+    used=0;
+    open=true;
+    last=millis();
+    return true;
+  }
+  if(!open || millis()-last>5000) return false;
+  last=millis();
+  if(msg[0]==0xB4) {
+    open=false;
+    if(!used) return false;
+    line[used]=0;
+    Serial.printf("CUBE_TEXT %s\n",line);
+    memset(line,0,sizeof(line));
+    return true;
+  }
+  unsigned n=msg[0]-0xB0;
+  if(n>3 || used+n>480) return false;
+  uint8_t zero[4]={0}, mask[16];
+  if(!mac(4,zero,mask)) return false;
+  for(unsigned i=0;i<n;i++) {
+    uint8_t c=msg[i+1]^mask[i];
+    if(c<32 || c>126) { open=false; return false; }
+    line[used++]=c;
+  }
+  return true;
+}
+
 void rotateNonce() {
   esp_fill_random(challenge,16);
   challenge[0]=paired ? 1 : 0;
@@ -68,6 +106,11 @@ bool command(const uint8_t *msg,size_t len,uint8_t *reply) {
     memcpy(secret,owner,16);
     paired=true;
   } else {
+    if ((msg[0]>>4)==0xB) {
+      if(!usbText(msg)) return false;
+      rotateNonce();
+      return true;
+    }
     // Seven 4-bit levels correspond to the seven voxel columns.
     if ((msg[0] >> 4)==0xA) {
       spectrum.store((uint32_t(msg[0])<<24)|(msg[1]<<16)|(msg[2]<<8)|msg[3]);

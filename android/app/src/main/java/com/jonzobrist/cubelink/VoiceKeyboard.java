@@ -85,7 +85,7 @@ public class VoiceKeyboard extends InputMethodService {
 
     private void startVoice() {
         if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0) {
-            status.setText("Allow microphone access in Cube Voice first");
+            status.setText("Allow microphone access in Cube Link STT first");
             return;
         }
         int id=++generation;
@@ -129,21 +129,26 @@ public class VoiceKeyboard extends InputMethodService {
         }
     }
 
+    static synchronized String transcribe(android.content.Context context, short[] pcm) throws IOException {
+        System.loadLibrary("voice");
+        File file=new File(context.getFilesDir(),"tiny-v1.tstt");
+        if(file.length()!=13939686) {
+            try(InputStream in=context.getAssets().open("tiny.tstt"); OutputStream out=new FileOutputStream(file)) {
+                byte[] buf=new byte[65536];
+                int n;
+                while((n=in.read(buf))>0) out.write(buf,0,n);
+            }
+        }
+        String text=pcm.length<4000?"":decode(file.getPath(),pcm);
+        if(text==null) throw new IOException();
+        return text;
+    }
+
     private void submit(int id,short[] pcm,boolean done,AtomicBoolean decoding) {
         decoder.execute(()->{
             try {
                 if(id!=generation) return;
-                System.loadLibrary("voice");
-                File file=new File(getFilesDir(),"tiny-v1.tstt");
-                if(file.length()!=13939686) {
-                    try(InputStream in=getAssets().open("tiny.tstt"); OutputStream out=new FileOutputStream(file)) {
-                        byte[] buf=new byte[65536];
-                        int n;
-                        while((n=in.read(buf))>0) out.write(buf,0,n);
-                    }
-                }
-                String text=pcm.length<4000?"":decode(file.getPath(),pcm);
-                if(text==null) throw new IOException();
+                String text=transcribe(this,pcm);
                 ui.post(()->{
                     if(id!=generation) return;
                     InputConnection ic=getCurrentInputConnection();

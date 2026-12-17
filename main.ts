@@ -3,13 +3,13 @@ import { BleClient } from '@capacitor-community/bluetooth-le'
 import {SecureStoragePlugin as store} from 'capacitor-secure-storage-plugin'
 import {bytesToHex,hexToBytes} from '@noble/hashes/utils'
 import {scan} from './camera'
-import { packet, sign, spectrum } from './protocol.js'
+import { packet, sign, spectrum, textFrame } from './protocol.js'
 
 const service = '2bdc5040-0698-4264-a0dc-1114db55cb12'
 const characteristic = '2bdc5041-0698-4264-a0dc-1114db55cb12'
 const el = (id:string) => document.getElementById(id)!
 const transport = el('transport') as HTMLSelectElement
-const mode = el('mode') as HTMLSelectElement
+
 
 const speed = el('speed') as HTMLInputElement
 const light = el('light') as HTMLInputElement
@@ -26,55 +26,120 @@ function help() {
 transport.onchange = help
 help()
 
-function stopMic() {
-  mic?.getTracks().forEach(track => track.stop())
+const android=Capacitor.getPlatform()==='android'
+const setup=registerPlugin<{
+  enable():Promise<void>,choose():Promise<void>,
+  start(opts:{dictate:boolean}):Promise<void>, stop(opts:{discard:boolean}):Promise<void>,
+  addListener(name:string,cb:(event:any)=>void):Promise<unknown>
+}>('KeyboardSetup')
+const output=el('output') as HTMLSelectElement
+const toggle=el('toggle') as HTMLButtonElement
+const meter=el('meter') as HTMLMeterElement
+let live=false, levels=Uint8Array.of(160,0,0,0)
+const phrases:string[]=[]
+let sending=false
+function resetAudio() {
+  live=false
+  toggle.textContent='Turn on microphone'
+  toggle.setAttribute('aria-pressed','false')
+  output.disabled=false
+  meter.value=0
+  levels.fill(0)
+  levels[0]=160
+  dirty=true
+  mic?.getTracks().forEach(track=>track.stop())
   context?.close()
-  mic = context = analyser = undefined
+  mic=context=analyser=undefined
 }
-mode.onchange = async () => {
-  stopMic()
-  el("status").textContent="Connected via "+transport.value
-  if (mode.selectedIndex === 2) {
-    try {
-      context = new AudioContext()
-      await context.resume()
-      const stream = await navigator.mediaDevices.getUserMedia({audio:true})
-      if (!active || !context || mode.selectedIndex !== 2) {
-        stream.getTracks().forEach(t=>t.stop())
-        return
-      }
-      mic = stream
-      analyser = context.createAnalyser()
-      analyser.fftSize = samples.length*2
-      analyser.smoothingTimeConstant=.55
-      context.createMediaStreamSource(stream).connect(analyser)
-      el("status").textContent="Live microphone • seven frequency bands"
-    } catch {
-      stopMic()
-      mode.selectedIndex = 1
-      el('status').textContent = 'Microphone unavailable. Check app permissions.'
+function stopMic() {
+  if(android) void setup.stop({discard:true})
+  phrases.length=0
+  resetAudio()
+}
+function showOutput() {
+  const keyboard=output.value==='android'
+  el('keyboard').hidden=!keyboard
+  el('live').hidden=keyboard
+  el('route').textContent=keyboard?'Choose Cube Link STT inside a text field.':
+    output.value==='computer'?'Focus a text field on the USB computer. Pause between phrases to type.':
+    'The cube reacts to sound without typing.'
+}
+output.onchange=showOutput
+if(android) {
+  el('enable').onclick=()=>setup.enable().catch(e=>el('status').textContent=e.message)
+  el('choose').onclick=()=>setup.choose().catch(e=>el('status').textContent=e.message)
+  void setup.addListener('level',({packed})=>{
+    if(!live) return
+    levels=Uint8Array.of(packed>>>24,packed>>>16,packed>>>8,packed)
+    let max=0
+    for(let i=0;i<7;i++) max=Math.max(max,(packed>>>(4*i))&15)
+    meter.value=max
+  })
+  void setup.addListener('failed',()=>{stopMic();el('status').textContent='Microphone interrupted'})
+  void setup.addListener('phrase',({text,error})=>{
+    if(!active || document.hidden || output.value!=='computer') return
+    if(error) {el('status').textContent=error;return}
+    if(!text) return
+    const line=text.replace(/[^ -~]/g,' ').trim().slice(0,479)
+    if(!line) return
+    el('transcript').textContent=line
+    if(phrases.length<3) phrases.push(line+' ')
+    else {stopMic();el('status').textContent='Computer too slow. Stopped to prevent delayed typing.'}
+  })
+} else {
+  output.value='visual'
+  output.hidden=true
+}
+showOutput()
+toggle.onclick=async()=>{
+  if(!active) {el('status').textContent='Connect your cube first.';return}
+  toggle.disabled=true
+  try {
+    if(live) {
+      if(android) await setup.stop({discard:false})
+      resetAudio()
+      el('status').textContent='Microphone off'
+      return
     }
-  }
-  dirty = true
+    if(android) await setup.start({dictate:output.value==='computer'})
+    else {
+      context=new AudioContext()
+      await context.resume()
+      mic=await navigator.mediaDevices.getUserMedia({audio:true})
+      analyser=context.createAnalyser()
+      analyser.fftSize=512
+      analyser.smoothingTimeConstant=.55
+      context.createMediaStreamSource(mic).connect(analyser)
+    }
+    if(!active || document.hidden) {stopMic();return}
+    live=true
+    output.disabled=true
+    toggle.textContent='Turn off microphone'
+    toggle.setAttribute('aria-pressed','true')
+    el('status').textContent='Listening • '+output.selectedOptions[0].textContent
+    dirty=true
+  } catch(e) {
+    stopMic()
+    el('status').textContent=e instanceof Error?e.message:'Check microphone access'
+  } finally {toggle.disabled=false}
 }
 function change() {
-  el('rpm').textContent = speed.value+'%'
-  el('percent').textContent = light.value+'%'
-  dirty = true
+  el('rpm').textContent=speed.value+'%'
+  el('percent').textContent=light.value+'%'
+  dirty=true
 }
-speed.oninput = light.oninput = change
-el('reset').onclick = () => {
-  stopMic()
-  mode.selectedIndex = 1
-  light.value = speed.value = '100'
-  change()
-}
+speed.oninput=light.oninput=change
+el('reset').onclick=()=>{light.value=speed.value='100';change()}
 function message() {
-  if(analyser && mode.selectedIndex===2) {
-    analyser.getByteFrequencyData(samples)
-    return spectrum(samples)
+  if(live && !dirty) {
+    if(analyser) {
+      analyser.getByteFrequencyData(samples)
+      meter.value=Math.max(...samples)*15/255
+      return spectrum(samples)
+    }
+    return levels
   }
-  return packet(mode.selectedIndex===2?1:mode.selectedIndex,+speed.value,+light.value,0)
+  return packet(1,+speed.value,+light.value,0)
 }
 const nonceId = service.replace('5040','5042')
 const url='http://192.168.4.1'
@@ -172,16 +237,12 @@ async function authenticate() {
 async function write() {
   const n=await nonce()
   if(!owner || n[0]!==1) throw Error('Scan the new pairing code.')
-  if(analyser && dirty) {
-    await exchange(sign(owner.key,n,packet(1,+speed.value,+light.value,0)))
-    return
-  }
   await exchange(sign(owner.key,n,message()))
 }
 async function closeLink(reason:string) {
   active = false
   stopMic()
-  mode.selectedIndex = 1
+  toggle.disabled=true
   panel.disabled = true
   const id = device
   device = ''
@@ -208,6 +269,7 @@ connect.onclick = async () => {
     }
     await authenticate()
     active = true
+    toggle.disabled=false
     panel.disabled = false
     connect.textContent = 'Disconnect'
     el('status').textContent = 'Connected via '+transport.value
@@ -216,31 +278,38 @@ connect.onclick = async () => {
   } finally { candidate=undefined; refresh(); connect.disabled = scanButton.disabled = false }
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden) scanning?.abort()
-  if (document.hidden && active && Capacitor.getPlatform()==="android") {
-    void closeLink("Disconnected for keyboard use")
-  } else if (document.hidden && analyser) {
-    stopMic()
-    mode.selectedIndex = 1
-    dirty = true
+  if(document.hidden) {
+    scanning?.abort()
+    if(active) void closeLink('Disconnected while in background')
   }
 })
-let last = 0
-setInterval(async()=>{
-  if (!active || busy || (!dirty && !analyser && Date.now()-last<4000)) return
-  busy = true
-  last = Date.now()
+async function sendLine(line:string) {
+  sending=true
+  const current=owner!
   try {
-    await write()
-    dirty=false
-  } catch {
-    if (active) await closeLink('Connection lost. Check the display and reconnect.')
-  } finally { busy = false }
-},125)
-
-if(Capacitor.getPlatform()==='android') {
-  const setup=registerPlugin<{enable():Promise<void>,choose():Promise<void>}>('KeyboardSetup')
-  el('keyboard').hidden=false
-  el('enable').onclick=()=>setup.enable().catch(e=>el('status').textContent=e.message)
-  el('choose').onclick=()=>setup.choose().catch(e=>el('status').textContent=e.message)
+    for(let i=-3;i<line.length+3;i+=3) {
+      if(!active || document.hidden || current!==owner) return
+      const n=await nonce()
+      const body=i<0?Uint8Array.of(176,0,0,0):i>=line.length?Uint8Array.of(180,0,0,0):
+        textFrame(current.key,n,line.slice(i,i+3))
+      await exchange(sign(current.key,n,body))
+    }
+    el('status').textContent=live?'Listening • phrase sent over USB':'Microphone off • phrase sent'
+  } finally {sending=false}
 }
+let last=0
+setInterval(async()=>{
+  if(!active || busy || (!phrases.length && !dirty && !live && Date.now()-last<4000)) return
+  busy=true
+  last=Date.now()
+  const phrase=phrases.shift()
+  try {
+    if(phrase) await sendLine(phrase)
+    else { await write();dirty=false }
+  } catch {
+    if(active && phrase) {
+      stopMic()
+      el('status').textContent='Typing stopped. Check the USB receiver and connection.'
+    } else if(active) await closeLink('Connection lost. Check the display and reconnect.')
+  } finally {busy=false}
+},85)

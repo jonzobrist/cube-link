@@ -31,3 +31,13 @@ export function spectrum(bin) {
   }
   return Uint8Array.of(bits>>>24,bits>>>16,bits>>>8,bits)
 }
+
+// Protect text fragments with a domain-separated pad from each fresh challenge.
+// sign() authenticates the resulting frame in the same way as control packets.
+export function textFrame(key,nonce,chunk) {
+  if(!/^[ -~]{1,3}$/.test(chunk)) throw Error('Printable text only')
+  const mask=hmac(sha256,hexToBytes(key),concatBytes(Uint8Array.of(4),nonce,new Uint8Array(4)))
+  const frame=Uint8Array.of(176+chunk.length,0,0,0)
+  for(let i=0;i<chunk.length;i++) frame[i+1]=chunk.charCodeAt(i)^mask[i]
+  return frame
+}

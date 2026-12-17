@@ -1,26 +1,39 @@
-# Cube Link
+# Cube Link STT
 
-Control a 343-voxel animation on the ESP32-C6-LCD-1.47 from Android or iPhone. Choose Bluetooth LE or the board's own Wi-Fi hotspot. No account or router is required.
+Dictate from an Android phone through an ESP32-C6-LCD-1.47 into a Wayland computer. Android and iPhone can also control the 343-voxel animation. Choose Bluetooth LE or the board's own Wi-Fi hotspot. No account or router is required.
 
 ## Pair a phone
 
 1. Flash the matching v3 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
-2. Open **Cube Voice** on Android or **Cube Link** on iPhone. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
+2. Open **Cube Link STT**. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
 3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. For Wi-Fi, join the displayed Cube network using the Wi-Fi password shown on the LCD, stay connected without internet, select Wi-Fi and connect. The Wi-Fi password changes on each reboot.
 4. Hold BOOT on the running board for five seconds and release to forget the phone and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
-5. Set rotation from stationary to double speed and adjust voxel intensity. Switch between the recorded demo, quiet rotation and live phone volume. Reset to quiet resets both sliders.
+5. Set rotation from stationary to double speed and adjust voxel intensity. Use Turn on microphone for audio-reactive movement. Reset animation resets both sliders.
 
-## Android dictation
+## Computer keyboard (Android to Linux)
 
-Use Cube Voice on an arm64 Android phone. This build installs separately from Cube Link Pair. Hold BOOT for five seconds on a previously linked board and scan again. Connect via Bluetooth once so the keyboard can find the display. Keyboard dictation also works without a cube. The controller releases Bluetooth when backgrounded.
+The ESP32-C6 exposes USB serial. A receiver on the computer converts text into keyboard input. This is not a generic USB HID device. On a Linux Wayland session supporting virtual keyboards, install Python 3 and wtype, plug in the board and run the following with the specific serial path for your board.
 
-Tap Enable keyboard, grant microphone access and enable Cube Voice in Android's keyboard settings. Choose Cube Voice with the keyboard picker in a text field. Tap Dictate, speak English, then tap Stop and type. Partial text appears as composing text and the final result replaces it. Recording stops after 20 seconds or on leaving the editor. Switch back with Keyboard. Password fields disable dictation.
+```sh
+ls /dev/serial/by-id/
+bash desktop/install.sh /dev/serial/by-id/YOUR_BOARD
+```
 
-The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Conformer CTC Small](https://huggingface.co/nvidia/stt_en_conformer_ctc_small), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. Only seven quantized frequency levels go to the display. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. Sample audio levels replay a prerecorded envelope. Quiet rotation is the default. USB has priority.
+The installer enables a user service that opens only that device. Stop it before flashing, using the older browser USB mirror or lending the board to someone else. Use `systemctl --user stop cube-link-stt` to stop it and `systemctl --user start cube-link-stt` to resume. To disable automatic startup use `systemctl --user disable --now cube-link-stt`.
+
+Select **Computer keyboard · USB** in the foreground Android app and focus a blank document on the computer. Tap **Turn on microphone** and speak. A pause of about 0.7 seconds ends a phrase. Long phrases split at 15 seconds. The phone sends the final English text through the board. The receiver types printable ASCII into the currently focused window, including a trailing space. It never presses Enter. Keep the intended field focused until the last phrase arrives. Avoid terminals and password fields. The computer cannot detect which field you intended.
+
+## Android keyboard
+
+Use Cube Link STT on an arm64 Android phone. Choose Android keyboard under Output. Connect via Bluetooth once so the keyboard can find the display. Keyboard dictation also works without a cube. The controller releases Bluetooth when backgrounded.
+
+Tap Enable keyboard, grant microphone access and enable Cube Link STT in Android's keyboard settings. Choose Cube Link STT with the keyboard picker in a text field. Tap Dictate, speak English, then tap Stop and type. Partial text appears as composing text and the final result replaces it. Recording stops after 20 seconds or on leaving the editor. Switch back with Keyboard. Password fields disable dictation.
+
+The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Conformer CTC Small](https://huggingface.co/nvidia/stt_en_conformer_ctc_small), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. The display receives seven quantized frequency levels. Computer mode also sends transcripts. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. The unpaired display plays a prerecorded envelope. A paired display defaults to quiet rotation.
 
 ## Pairing model
 
-A stationary QR carries the board name suffix and a 128-bit setup secret. The animation stays outside its quiet zone. The first authenticated exchange derives an owner key that survives reboots. The app saves it in platform secure storage and the board in NVS. A fresh challenge and distinct HMAC-SHA256 tags authenticate commands and acknowledgments. The protocol rejects replay of accepted commands. It does not encrypt animation settings, protect against relays, or defend against physical flash extraction. Keep setup out of view of other cameras. This custom protocol has not been independently audited.
+A stationary QR carries the board name suffix and a 128-bit setup secret. The animation stays outside its quiet zone. The first authenticated exchange derives an owner key that survives reboots. The app saves it in platform secure storage and the board in NVS. A fresh challenge and distinct HMAC-SHA256 tags authenticate commands and acknowledgments. The protocol rejects replay of accepted commands. Computer mode masks printable text fragments with a challenge-derived HMAC pad. The USB cable carries plaintext. It does not encrypt animation settings, protect against relays, or defend against physical flash extraction. Keep setup out of view of other cameras. This custom protocol has not been independently audited.
 
 ## Mobile builds
 

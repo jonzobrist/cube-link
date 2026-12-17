@@ -32,7 +32,7 @@
 
         </activity>
 
-        <service android:name="com.jonzobrist.cubelink.VoiceKeyboard" android:label="Cube Voice" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true">
+        <service android:name="com.jonzobrist.cubelink.VoiceKeyboard" android:label="Cube Link STT" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true">
             <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
             <meta-data android:name="android.view.im" android:resource="@xml/voice" />
         </service>

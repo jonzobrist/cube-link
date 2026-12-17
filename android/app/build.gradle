@@ -4,7 +4,7 @@ android {
     namespace "com.jonzobrist.cubelink"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.jonzobrist.cubelink.voice"
+        applicationId "com.jonzobrist.cubelink"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 3

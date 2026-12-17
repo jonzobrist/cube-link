@@ -8,6 +8,9 @@ import com.getcapacitor.annotation.*;
 
 @CapacitorPlugin(name="KeyboardSetup", permissions={@Permission(alias="mic",strings={android.Manifest.permission.RECORD_AUDIO})})
 public class KeyboardPlugin extends Plugin {
+    private volatile int session;
+    private volatile boolean capture;
+    private final java.util.concurrent.ExecutorService speech=java.util.concurrent.Executors.newSingleThreadExecutor();
     @PluginMethod public void enable(PluginCall call) {
         if(getPermissionState("mic")!=PermissionState.GRANTED) requestPermissionForAlias("mic",call,"settings");
         else settings(call);
@@ -20,5 +23,84 @@ public class KeyboardPlugin extends Plugin {
     @PluginMethod public void choose(PluginCall call) {
         getActivity().runOnUiThread(()->getActivity().getSystemService(InputMethodManager.class).showInputMethodPicker());
         call.resolve();
+    }
+
+    @PluginMethod public void start(PluginCall call) {
+        if(getPermissionState("mic")!=PermissionState.GRANTED) requestPermissionForAlias("mic",call,"begin");
+        else begin(call);
+    }
+    @PermissionCallback private void begin(PluginCall call) {
+        if(getPermissionState("mic")!=PermissionState.GRANTED) {call.reject("Allow microphone access in Settings.");return;}
+        int id=++session;
+        capture=true;
+        boolean dictate=call.getBoolean("dictate",false);
+        new Thread(()->record(call,id,dictate),"cube-audio").start();
+    }
+    @PluginMethod public void stop(PluginCall call) {
+        capture=false;
+        if(call.getBoolean("discard",false)) ++session;
+        call.resolve();
+    }
+    @Override protected void handleOnPause() {capture=false; ++session;}
+    @Override protected void handleOnDestroy() {capture=false; ++session; speech.shutdownNow();}
+
+    private void phrase(int id, short[] audio, int length) {
+        short[] copy=java.util.Arrays.copyOf(audio,length);
+        speech.execute(()->{
+            if(id!=session) return;
+            JSObject result=new JSObject();
+            try {
+                String text=VoiceKeyboard.transcribe(getContext(),copy).trim();
+                result.put("text",text);
+            } catch(Exception|LinkageError error) { result.put("error","Offline decoder failed"); }
+            if(id==session) notifyListeners("phrase",result);
+        });
+    }
+
+    private void record(PluginCall call,int id,boolean dictate) {
+        android.media.AudioRecord in=null;
+        boolean started=false;
+        try {
+            int min=android.media.AudioRecord.getMinBufferSize(16000,16,2);
+            in=new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                16000,android.media.AudioFormat.CHANNEL_IN_MONO,android.media.AudioFormat.ENCODING_PCM_16BIT,Math.max(min,8192));
+            in.startRecording();
+            if(in.getRecordingState()!=android.media.AudioRecord.RECORDSTATE_RECORDING) throw new IllegalStateException();
+            started=true;
+            call.resolve();
+            short[] audio=new short[16000*15];
+            int count=0,quiet=0,spoken=0;
+            double floor=45;
+            while(id==session && capture) {
+                int n=in.read(audio,count,Math.min(1280,audio.length-count));
+                if(n<=0) throw new IllegalStateException();
+                double sum=0;
+                for(int k=count;k<count+n;k++) sum+=(double)audio[k]*audio[k];
+                count+=n;
+                if(count>=512) {
+                    JSObject level=new JSObject();
+                    level.put("packed",CubeStream.levels(audio,count));
+                    notifyListeners("level",level);
+                }
+                double rms=Math.sqrt(sum/n);
+                if(rms>Math.max(100,3*floor)) {spoken+=n; quiet=0;}
+                else {quiet+=n; floor=.94*floor+.06*rms;}
+                if(!dictate || (spoken==0 && count>5120)) {
+                    int keep=Math.min(count,3840);
+                    System.arraycopy(audio,count-keep,audio,0,keep);
+                    count=keep;
+                }
+                if(count==audio.length || (spoken>0 && quiet>=11200)) {
+                    if(dictate && spoken>=2560) phrase(id,audio,count);
+                    count=quiet=spoken=0;
+                }
+            }
+            if(id==session && dictate && spoken>=2560) phrase(id,audio,count);
+        } catch(Exception error) {
+            if(!started) call.reject("Could not open the phone microphone.");
+            else if(id==session) notifyListeners("failed",new JSObject());
+        } finally {
+            if(in!=null) in.release();
+        }
     }
 }
