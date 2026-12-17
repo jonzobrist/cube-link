@@ -10,7 +10,7 @@
 WebServer api(80);
 Preferences prefs;
 char network[18], password[13];
-std::atomic<uint32_t> lastControl{0}, controls{0x00646400};
+std::atomic<uint32_t> lastControl{0}, controls{0x01646400}, spectrum{0};
 std::atomic<bool> paired{false};
 std::mutex guard;
 uint8_t secret[16], challenge[16];
@@ -68,9 +68,15 @@ bool command(const uint8_t *msg,size_t len,uint8_t *reply) {
     memcpy(secret,owner,16);
     paired=true;
   } else {
-    if(msg[0]>2 || msg[1]>200 || msg[2]>100) return false;
+    // Seven 4-bit levels correspond to the seven voxel columns.
+    if ((msg[0] >> 4)==0xA) {
+      spectrum.store((uint32_t(msg[0])<<24)|(msg[1]<<16)|(msg[2]<<8)|msg[3]);
+      controls.store((controls.load() & 0x00ffff00) | 0x03000000);
+    } else {
+      if(msg[0]>2 || msg[1]>200 || msg[2]>100) return false;
+      controls.store((uint32_t(msg[0])<<24)|(msg[1]<<16)|(msg[2]<<8)|msg[3]);
+    }
     lastControl.store(millis());
-    controls.store((uint32_t(msg[0])<<24)|(msg[1]<<16)|(msg[2]<<8)|msg[3]);
   }
   rotateNonce();
   return true;

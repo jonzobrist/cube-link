@@ -3,3 +3,7 @@ dist/
 build/
 *.bin
 .DS_Store
+android/app/src/main/assets/tiny.tstt
+android/app/src/main/assets/tstt-license.txt
+android/app/src/main/jniLibs/
+android/app/src/main/assets/model-notice.txt

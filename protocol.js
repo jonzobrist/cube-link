@@ -17,3 +17,17 @@ export function sign(key,nonce,body) {
   const mac = domain => hmac(sha256,hexToBytes(key),concatBytes(Uint8Array.of(domain),nonce,body)).slice(0,16)
   return {data:concatBytes(body,mac(1)),ack:bytesToHex(mac(2)),owner:bytesToHex(mac(3))}
 }
+
+// The renderer samples bands 0,2,5,7,10,13,15 of the web demo's 16.
+export function spectrum(bin) {
+  let bits=10
+  for(const i of [0,2,5,7,10,13,15]) {
+    const edge=j=>Math.floor((j/16)**1.7*bin.length*.45)
+    const start=edge(i),end=Math.max(start+1,edge(i+1))
+    let sum=0
+    for(let k=start;k<end;k++) sum+=bin[k]
+    const v=sum/(end-start)/255*1.1-.3
+    bits=(bits<<4)|Math.min(15,Math.max(0,Math.round(v*15/.8)))
+  }
+  return Uint8Array.of(bits>>>24,bits>>>16,bits>>>8,bits)
+}

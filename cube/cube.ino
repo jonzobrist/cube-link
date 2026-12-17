@@ -50,6 +50,7 @@ void update(uint32_t now) {
   connected = false;
   assembly = fminf(1, now * .00045f);
   dim = 0;
+  if (paired && controls.load()>>24) return;
   unsigned offset = now / hopMs % ((sizeof(demo)-1)/16) * 16;
   for (int i = 0; i < 16; ++i)
     bands[i] = .6f * bands[i] + .22f * (demo[offset+i]-'0') / 9;
@@ -202,11 +203,18 @@ void loop() {
   static float angle = 0;
   static uint32_t previous = 0;
   uint32_t state = controls.load();
-  if ((state>>24)==2 && millis()-lastControl.load()>1500) state &= 0x00ffff00;
+  if (!paired) state=0x00646400;
+  if ((state>>24)>=2 && millis()-lastControl.load()>900) state=0x01000000|(state&0x00ffff00);
   angle += (now-previous)*.00001f*((state>>16)&255);
   previous = now;
   if (!connected && (state>>24)) {
-    for (float &v : bands) v = (state>>24)==1 ? 0 : (state&255)/255.f;
+    uint32_t levels=spectrum.load();
+    for (int i=0;i<16;i++) {
+      int column=(i*6+7)/15;
+      float target=(state>>24)==3 ? ((levels>>(24-column*4))&15)/18.75f :
+                   (state>>24)==2 ? (state&255)/255.f : 0;
+      bands[i]=mix(bands[i],target,target>bands[i] ? .8f : .38f);
+    }
   }
   float savedDim = dim;
   dim = 1-(1-dim)*((state>>8)&255)/100.f;

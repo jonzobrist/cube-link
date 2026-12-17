@@ -4,13 +4,19 @@ Control a 343-voxel animation on the ESP32-C6-LCD-1.47 from Android or iPhone. C
 
 ## Pair a phone
 
-1. Flash the matching v2 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
-2. Open **Cube Link Pair** on Android or **Cube Link** on iPhone. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
+1. Flash the matching v3 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
+2. Open **Cube Voice** on Android or **Cube Link** on iPhone. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
 3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. For Wi-Fi, join the displayed Cube network using the Wi-Fi password shown on the LCD, stay connected without internet, select Wi-Fi and connect. The Wi-Fi password changes on each reboot.
 4. Hold BOOT on the running board for five seconds and release to forget the phone and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
-5. Set rotation from stationary to double speed and adjust voxel intensity. Switch between the recorded demo, quiet rotation and live phone volume. Restore demo resets both sliders.
+5. Set rotation from stationary to double speed and adjust voxel intensity. Switch between the recorded demo, quiet rotation and live phone volume. Reset to quiet resets both sliders.
 
-Microphone mode sends one peak level per update. Audio stays on the phone. Live levels expire after 1.5 seconds. The original USB audio stream takes priority. Speech recognition still runs separately on a computer using [tstt](https://github.com/spelabs-ai/tstt). The phone app controls the display and does not transcribe.
+## Android dictation
+
+Use Cube Voice on an arm64 Android phone. This build installs separately from Cube Link Pair. Hold BOOT for five seconds on a previously linked board and scan again. Connect via Bluetooth once so the keyboard can find the display. Keyboard dictation also works without a cube. The controller releases Bluetooth when backgrounded.
+
+Tap Enable keyboard, grant microphone access and enable Cube Voice in Android's keyboard settings. Choose Cube Voice with the keyboard picker in a text field. Tap Dictate, speak English, then tap Stop and type. Partial text appears as composing text and the final result replaces it. Recording stops after 20 seconds or on leaving the editor. Switch back with Keyboard. Password fields disable dictation.
+
+The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Conformer CTC Small](https://huggingface.co/nvidia/stt_en_conformer_ctc_small), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. Only seven quantized frequency levels go to the display. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. Sample audio levels replay a prerecorded envelope. Quiet rotation is the default. USB has priority.
 
 ## Pairing model
 
@@ -27,6 +33,8 @@ npm ci
 npm test
 npm run build
 npx cap sync
+# For Android on Linux with Android NDK installed
+bash android/voice.sh
 npx cap open android
 # On macOS for iPhone
 npx cap open ios
@@ -48,6 +56,6 @@ arduino-cli compile --fqbn "$board" --output-dir build cube
 arduino-cli upload --fqbn "$board" --input-dir build -p /dev/ttyACM0 cube
 ```
 
-The 20-byte command contains four bytes of phone randomness during pairing or mode, speed, intensity and volume during control, followed by a 16-byte tag. Bluetooth uses the challenge and command characteristics in [radio.h](cube/radio.h). Wi-Fi uses GET /challenge and POST /control with hexadecimal encoding at 192.168.4.1.
+The 20-byte command contains four bytes of phone randomness during pairing or mode, speed, intensity and volume during control. Live frames use a leading hex A and seven 4-bit column levels. Each body is followed by a 16-byte tag. Bluetooth uses the challenge and command characteristics in [radio.h](cube/radio.h). Wi-Fi uses GET /challenge and POST /control with hexadecimal encoding at 192.168.4.1.
 
 Animation and recorded envelope adapted from SPE Labs' [tstt](https://github.com/spelabs-ai/tstt) under the [MIT license](LICENSE).

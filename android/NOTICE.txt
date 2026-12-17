@@ -1,0 +1,5 @@
+Offline English speech model by NVIDIA, stt_en_conformer_ctc_small
+https://huggingface.co/nvidia/stt_en_conformer_ctc_small
+Converted to tstt with int8 quantization and layer norm folding by SPE Labs.
+Creative Commons Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
+Speech engine by SPE Labs https://github.com/spelabs-ai/tstt (MIT, see tstt-license.txt)

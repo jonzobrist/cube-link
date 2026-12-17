@@ -26,7 +26,7 @@ jobs:
           java-version: 21
       - run: npx cap sync ${{ matrix.platform }}
       - if: matrix.platform == 'android'
-        run: cd android && bash gradlew assembleDebug
+        run: bash android/voice.sh && cd android && bash gradlew assembleDebug
       - if: matrix.platform == 'android'
         uses: actions/upload-artifact@v4
         with:

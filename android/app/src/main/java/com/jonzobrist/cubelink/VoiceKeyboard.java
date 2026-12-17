@@ -1,0 +1,169 @@
+package com.jonzobrist.cubelink;
+
+import android.inputmethodservice.InputMethodService;
+import android.media.*;
+import android.os.*;
+import android.text.InputType;
+import android.view.*;
+import android.view.inputmethod.*;
+import android.widget.*;
+import java.io.*;
+import java.util.Arrays;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+
+public class VoiceKeyboard extends InputMethodService {
+    private static native String decode(String path, short[] pcm);
+    private static final ExecutorService decoder = Executors.newSingleThreadExecutor();
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Button talk;
+    private TextView status;
+    private volatile int generation;
+    private volatile boolean listening;
+    private boolean composing;
+    private CubeStream cube;
+
+    private Button button(String label, View.OnClickListener action) {
+        Button b=new Button(this);
+        b.setText(label);
+        b.setOnClickListener(action);
+        return b;
+    }
+
+    @Override public View onCreateInputView() {
+        LinearLayout panel=new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(0xff101927);
+        panel.setPadding(24,28,24,36);
+        status=new TextView(this);
+        status.setTextColor(0xffbdff68);
+        status.setGravity(Gravity.CENTER);
+        status.setTextSize(17);
+        panel.addView(status);
+        talk=button("Dictate",v->{
+            if(listening) {
+                listening=false;
+                talk.setEnabled(false);
+                status.setText("Transcribing…");
+            } else startVoice();
+        });
+        panel.addView(talk);
+        LinearLayout row=new LinearLayout(this);
+        row.addView(button("Keyboard",v->getSystemService(InputMethodManager.class).showInputMethodPicker()));
+        row.addView(button("Space",v->{if(!listening && talk.isEnabled()) getCurrentInputConnection().commitText(" ",1);}));
+        row.addView(button("⌫",v->{if(!listening && talk.isEnabled()) getCurrentInputConnection().deleteSurroundingText(1,0);}));
+        panel.addView(row);
+        return panel;
+    }
+
+    @Override public void onStartInputView(EditorInfo info, boolean restarting) {
+        super.onStartInputView(info,restarting);
+        cancel();
+        int variant=info.inputType & InputType.TYPE_MASK_VARIATION;
+        boolean password=variant==InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+            variant==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+            variant==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+            ((info.inputType & InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_NUMBER &&
+             variant==InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        talk.setEnabled(!password);
+        talk.setText("Dictate");
+        status.setText(password?"Password field • use another keyboard":"English • on device");
+    }
+
+    private void cancel() {
+        generation++;
+        listening=false;
+        if(cube!=null) cube.close();
+        cube=null;
+        composing=false;
+    }
+    @Override public void onFinishInputView(boolean finishing) {
+        cancel();
+        super.onFinishInputView(finishing);
+    }
+    @Override public void onFinishInput() { cancel(); super.onFinishInput(); }
+
+    private void startVoice() {
+        if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0) {
+            status.setText("Allow microphone access in Cube Voice first");
+            return;
+        }
+        int id=++generation;
+        listening=true;
+        talk.setText("Stop and type");
+        status.setText("Listening…");
+        cube=new CubeStream(this);
+        CubeStream link=cube;
+        new Thread(()->record(id,link),"voice-capture").start();
+    }
+
+    private void record(int id,CubeStream link) {
+        AudioRecord recorder=null;
+        try {
+            int min=AudioRecord.getMinBufferSize(16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
+            recorder=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,16000,
+                AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(8192,min));
+            recorder.startRecording();
+            short[] pcm=new short[16000*20];
+            int count=0,last=0;
+            AtomicBoolean decoding=new AtomicBoolean();
+            while(id==generation && listening && count<pcm.length) {
+                int n=recorder.read(pcm,count,Math.min(1600,pcm.length-count));
+                if(n<=0) throw new IOException();
+                count+=n;
+                if(count>=512) link.audio(pcm,count);
+                if(count-last>=16000 && decoding.compareAndSet(false,true)) {
+                    last=count;
+                    submit(id,Arrays.copyOf(pcm,count),false,decoding);
+                }
+            }
+            if(id!=generation) return;
+            listening=false;
+            ui.post(()->{if(id==generation){ talk.setEnabled(false); status.setText("Transcribing…"); }});
+            submit(id,Arrays.copyOf(pcm,count),true,decoding);
+        } catch(Exception ex) {
+            ui.post(()->{if(id==generation) finish("Microphone unavailable");});
+        } finally {
+            if(recorder!=null) recorder.release();
+            link.close();
+        }
+    }
+
+    private void submit(int id,short[] pcm,boolean done,AtomicBoolean decoding) {
+        decoder.execute(()->{
+            try {
+                if(id!=generation) return;
+                System.loadLibrary("voice");
+                File file=new File(getFilesDir(),"tiny-v1.tstt");
+                if(file.length()!=13939686) {
+                    try(InputStream in=getAssets().open("tiny.tstt"); OutputStream out=new FileOutputStream(file)) {
+                        byte[] buf=new byte[65536];
+                        int n;
+                        while((n=in.read(buf))>0) out.write(buf,0,n);
+                    }
+                }
+                String text=pcm.length<4000?"":decode(file.getPath(),pcm);
+                if(text==null) throw new IOException();
+                ui.post(()->{
+                    if(id!=generation) return;
+                    InputConnection ic=getCurrentInputConnection();
+                    if(ic==null) {cancel();return;}
+                    if(done) {
+                        if(!text.isEmpty() || composing) ic.commitText(text.isEmpty()?"":text.trim()+" ",1);
+                        finish(text.isEmpty()?"No speech detected":"Inserted • tap to continue");
+                    } else if(!text.isEmpty()) {
+                        composing=ic.setComposingText(text.trim(),1);
+                    }
+                });
+            } catch(Exception|LinkageError e) {
+                ui.post(()->{if(id==generation) finish("Could not load offline speech model");});
+            } finally { decoding.set(false); }
+        });
+    }
+    private void finish(String message) {
+        cancel();
+        talk.setEnabled(true);
+        talk.setText("Dictate");
+        status.setText(message);
+    }
+}

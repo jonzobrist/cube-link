@@ -1,9 +1,9 @@
-import { CapacitorHttp } from '@capacitor/core'
+import { CapacitorHttp, Capacitor, registerPlugin } from '@capacitor/core'
 import { BleClient } from '@capacitor-community/bluetooth-le'
 import {SecureStoragePlugin as store} from 'capacitor-secure-storage-plugin'
 import {bytesToHex,hexToBytes} from '@noble/hashes/utils'
 import {scan} from './camera'
-import { packet, sign } from './protocol.js'
+import { packet, sign, spectrum } from './protocol.js'
 
 const service = '2bdc5040-0698-4264-a0dc-1114db55cb12'
 const characteristic = '2bdc5041-0698-4264-a0dc-1114db55cb12'
@@ -17,7 +17,7 @@ const connect = el('connect') as HTMLButtonElement
 const panel = el('panel') as HTMLFieldSetElement
 let device = '', active = false, busy = false, dirty = false
 let mic:MediaStream|undefined, context:AudioContext|undefined, analyser:AnalyserNode|undefined
-const samples = new Uint8Array(512)
+const samples = new Uint8Array(256)
 function help() {
   el('help').textContent = transport.selectedIndex ?
     'Join Cube-XXXX in Wi-Fi settings with the Wi-Fi password on the screen. Stay connected without internet.' :
@@ -33,22 +33,25 @@ function stopMic() {
 }
 mode.onchange = async () => {
   stopMic()
+  el("status").textContent="Connected via "+transport.value
   if (mode.selectedIndex === 2) {
     try {
       context = new AudioContext()
       await context.resume()
       const stream = await navigator.mediaDevices.getUserMedia({audio:true})
-      if (!active || !context || document.hidden || mode.selectedIndex !== 2) {
+      if (!active || !context || mode.selectedIndex !== 2) {
         stream.getTracks().forEach(t=>t.stop())
         return
       }
       mic = stream
       analyser = context.createAnalyser()
-      analyser.fftSize = samples.length
+      analyser.fftSize = samples.length*2
+      analyser.smoothingTimeConstant=.55
       context.createMediaStreamSource(stream).connect(analyser)
+      el("status").textContent="Live microphone • seven frequency bands"
     } catch {
       stopMic()
-      mode.selectedIndex = 0
+      mode.selectedIndex = 1
       el('status').textContent = 'Microphone unavailable. Check app permissions.'
     }
   }
@@ -62,17 +65,16 @@ function change() {
 speed.oninput = light.oninput = change
 el('reset').onclick = () => {
   stopMic()
-  mode.selectedIndex = 0
+  mode.selectedIndex = 1
   light.value = speed.value = '100'
   change()
 }
 function message() {
-  let peak = 0
-  if (analyser) {
-    analyser.getByteTimeDomainData(samples)
-    for (const v of samples) peak = Math.max(peak,Math.abs(v-128))
+  if(analyser && mode.selectedIndex===2) {
+    analyser.getByteFrequencyData(samples)
+    return spectrum(samples)
   }
-  return packet(mode.selectedIndex,+speed.value,+light.value,Math.min(255,peak*5))
+  return packet(mode.selectedIndex===2?1:mode.selectedIndex,+speed.value,+light.value,0)
 }
 const nonceId = service.replace('5040','5042')
 const url='http://192.168.4.1'
@@ -94,7 +96,7 @@ async function exchange(signed:ReturnType<typeof sign>) {
   }
   if(reply!==signed.ack) throw Error('Could not verify this cube. Check the name and rescan if needed.')
 }
-type Owner={name:string,key:string}
+type Owner={name:string,key:string,address?:string}
 let owner:Owner|undefined, candidate:Owner|undefined
 const scanButton=el('scan') as HTMLButtonElement
 const video=el('camera') as HTMLVideoElement
@@ -162,16 +164,24 @@ async function authenticate() {
     await store.remove({key:'pending'})
   }
   await write()
+  if(owner && device && owner.address!==device) {
+    owner.address=device
+    await save('owner',owner)
+  }
 }
 async function write() {
   const n=await nonce()
   if(!owner || n[0]!==1) throw Error('Scan the new pairing code.')
+  if(analyser && dirty) {
+    await exchange(sign(owner.key,n,packet(1,+speed.value,+light.value,0)))
+    return
+  }
   await exchange(sign(owner.key,n,message()))
 }
 async function closeLink(reason:string) {
   active = false
   stopMic()
-  mode.selectedIndex = 0
+  mode.selectedIndex = 1
   panel.disabled = true
   const id = device
   device = ''
@@ -207,9 +217,11 @@ connect.onclick = async () => {
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden) scanning?.abort()
-  if (document.hidden && mode.selectedIndex===2) {
+  if (document.hidden && active && Capacitor.getPlatform()==="android") {
+    void closeLink("Disconnected for keyboard use")
+  } else if (document.hidden && analyser) {
     stopMic()
-    mode.selectedIndex = 0
+    mode.selectedIndex = 1
     dirty = true
   }
 })
@@ -217,11 +229,18 @@ let last = 0
 setInterval(async()=>{
   if (!active || busy || (!dirty && !analyser && Date.now()-last<4000)) return
   busy = true
-  dirty = false
   last = Date.now()
   try {
     await write()
+    dirty=false
   } catch {
     if (active) await closeLink('Connection lost. Check the display and reconnect.')
   } finally { busy = false }
 },125)
+
+if(Capacitor.getPlatform()==='android') {
+  const setup=registerPlugin<{enable():Promise<void>,choose():Promise<void>}>('KeyboardSetup')
+  el('keyboard').hidden=false
+  el('enable').onclick=()=>setup.enable().catch(e=>el('status').textContent=e.message)
+  el('choose').onclick=()=>setup.choose().catch(e=>el('status').textContent=e.message)
+}

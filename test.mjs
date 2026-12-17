@@ -14,3 +14,9 @@ assert.equal(proof.ack,mac(2))
 assert.equal(proof.owner,mac(3))
 nonce[1]++
 assert.notDeepEqual(sign(key,nonce,body).data,proof.data)
+import {spectrum} from './protocol.js'
+const bins=new Uint8Array(256)
+assert.deepEqual([...spectrum(bins)],[160,0,0,0])
+bins[0]=255
+assert.deepEqual([...spectrum(bins)],[175,0,0,0])
+assert.deepEqual([...spectrum(bins.fill(255))],[175,255,255,255])
