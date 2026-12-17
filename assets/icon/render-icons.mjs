@@ -250,7 +250,7 @@ function flattenOnNavy(pngBuffer) {
     out.data[o + 2] = Math.round(b * a + NAVY_RGB[2] * (1 - a));
     out.data[o + 3] = 255;
   }
-  return PNG.sync.write(out);
+  return PNG.sync.write(out, { colorType: 2 });
 }
 
 function circleCrop(pngBuffer) {
@@ -265,7 +265,10 @@ function circleCrop(pngBuffer) {
       const d = Math.hypot(x - cx, y - cy);
       const i = (y * w + x) * 4;
       if (d >= radius) img.data[i + 3] = 0;
-      else if (d > radius - 1.25) img.data[i + 3] = Math.round(img.data[i + 3] * Math.max(0, radius - d));
+      else if (d > radius - 1.25) {
+        const coverage = Math.min(1, Math.max(0, radius - d));
+        img.data[i + 3] = Math.round(img.data[i + 3] * coverage);
+      }
     }
   }
   return PNG.sync.write(img);
@@ -420,7 +423,6 @@ function main() {
   write("assets/icon/cube-link.svg", master.svg);
   write("assets/icon/cube-link-foreground.svg", foreground.svg);
   write("assets/icon/cube-link-monochrome.svg", mono.svg);
-  write("public/favicon.svg", faviconSvg);
 
   const full = (size) => renderPng(master.svg, size);
   const fg = (size) => renderPng(foreground.svg, size);
@@ -434,6 +436,21 @@ function main() {
   const png512 = flattenOnNavy(full(512));
   const png1024 = flattenOnNavy(full(1024));
 
+  const sheet = previewSheet({ s512: png512, s128: png128, s32: png32, s16: png16 });
+  write("assets/icon/preview.png", sheet);
+  try {
+    mkdirSync("/opt/cursor/artifacts", { recursive: true });
+    writeFileSync("/opt/cursor/artifacts/cube-link-icon-preview.png", sheet);
+  } catch (error) {
+    console.warn(`skipped external preview export: ${error.message}`);
+  }
+
+  if (previewOnly) {
+    console.log("preview written");
+    return;
+  }
+
+  write("public/favicon.svg", faviconSvg);
   write("public/favicon-16x16.png", png16);
   write("public/favicon-32x32.png", png32);
   write("public/favicon-48x48.png", png48);
@@ -447,16 +464,6 @@ function main() {
     { size: 32, png: png32 },
     { size: 48, png: png48 },
   ]));
-
-  const sheet = previewSheet({ s512: png512, s128: png128, s32: png32, s16: png16 });
-  mkdirSync("/opt/cursor/artifacts", { recursive: true });
-  writeFileSync("/opt/cursor/artifacts/cube-link-icon-preview.png", sheet);
-  write("assets/icon/preview.png", sheet);
-
-  if (previewOnly) {
-    console.log("preview written");
-    return;
-  }
 
   const densities = [
     ["mdpi", 48, 108],
