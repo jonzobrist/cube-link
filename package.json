@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test test.mjs",
+    "test": "node --test test.mjs reconnect.test.mjs",
     "build": "tsc --noEmit && vite build"
   },
   "keywords": [],

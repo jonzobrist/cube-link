@@ -341,41 +341,60 @@ scanButton.onclick=async()=>{
   }
   if(candidate) connect.click()
 }
-async function locate(name:string) {
+async function locate(name:string,check:()=>void) {
   let found=''
   try {
     await BleClient.requestLEScan({services:[service]},result=>{
       if(result.localName===name || result.device.name===name) found=result.device.deviceId
     })
-    for(let i=0;i<80&&!found;i++) await new Promise(resolve=>setTimeout(resolve,125))
+    for(let i=0;i<80&&!found;i++) {check(); await new Promise(resolve=>setTimeout(resolve,125))}
   } finally {await BleClient.stopLEScan()}
   if(!found) throw Error(name+' not found. Check Bluetooth and move closer.')
   return found
 }
-async function authenticate() {
+async function authenticate(check:()=>void) {
   const n=await nonce()
+  check()
   if(candidate) {
     if(n[0]!==0) throw Error('Already paired. Hold BOOT for five seconds to reset.')
     const proof=sign(candidate.key,n,crypto.getRandomValues(new Uint8Array(4)))
     const next={name:candidate.name,key:proof.owner}
     await save('pending',next)
+    check()
     await exchange(proof)
     owner=next
     await save('owner',next)
     await store.remove({key:'pending'})
   }
-  await write()
+  check()
+  await write(check)
+  check()
   if(owner && device && owner.address!==device) {
     owner.address=device
     await save('owner',owner)
   }
 }
-async function write() {
+async function write(check?:()=>void) {
+  const current=epoch
   const n=await nonce()
+  check?.()
+  if(document.hidden || current!==epoch) throw Error("Connection interrupted")
   if(!owner || n[0]!==1) throw Error('Scan the new pairing code.')
   await exchange(sign(owner.key,n,message()))
 }
-async function closeLink(reason:string) {
+// Only a live, authenticated session can grant a one-shot foreground reconnect.
+// Keep it in memory so a cold launch never initiates a connection.
+let resume:{owner:Owner,transport:number}|undefined
+let epoch=0, connecting=false
+let closing:Promise<void>|undefined
+function closeLink(reason:string) {
+  epoch++
+  if(closing) return closing
+  closing=releaseLink(reason).finally(()=>{closing=undefined})
+  return closing
+}
+async function releaseLink(reason:string) {
+  connect.disabled=true
   active = false
   el('wifiPanel').hidden=el('linkInfo').hidden=true
   wifiPass.value=''
@@ -386,16 +405,25 @@ async function closeLink(reason:string) {
   const id = device
   device = ''
   if (id) await BleClient.disconnect(id).catch(()=>{})
-  transport.disabled = scanButton.disabled = false
+  transport.disabled = scanButton.disabled = connecting
   draft.value=''
   el('transcript').textContent=''
+  el('delivery').textContent=''
+  connect.disabled=connecting
   syncButtons()
   refresh()
   connect.textContent = 'Connect'
   el('status').textContent = reason
 }
 el('disconnect').onclick=()=>connect.click()
-connect.onclick = async () => {
+connect.onclick=()=>{resume=undefined; void openLink(false)}
+async function openLink(automatic:boolean) {
+  if(connecting || closing || document.hidden) return
+  connecting=true
+  const attempt=++epoch
+  const check=()=>{
+    if(attempt!==epoch || document.hidden) throw Error('Connection interrupted')
+  }
   connect.disabled = true
   try {
     if (active) {
@@ -404,40 +432,66 @@ connect.onclick = async () => {
     }
     if(!candidate && !owner) return
     transport.disabled = scanButton.disabled = true
-    el('status').textContent = 'Connecting…'
+    el('status').textContent = automatic?'Reconnecting…':'Connecting…'
     let via=transport.value
     if(transport.selectedIndex===1 && !candidate) {
       url='http://'+owner!.name.toLowerCase()+'.local'
-      try {await authenticate()}
-      catch {via='Bluetooth LE (Wi-Fi unavailable)'}
+      try {await authenticate(check)}
+      catch {check();via='Bluetooth LE (Wi-Fi unavailable)'}
     } else if(transport.selectedIndex===2) {
       url='http://192.168.4.1'
-      await authenticate()
+      await authenticate(check)
     } else via='Bluetooth LE'
     if (via.startsWith('Bluetooth')) {
       await BleClient.initialize({androidNeverForLocation:true})
-      device = await locate((candidate ?? owner)!.name)
-      await BleClient.connect(device,id=>{if(device===id) void closeLink('Bluetooth disconnected')})
-      await authenticate()
+      check()
+      device = await locate((candidate ?? owner)!.name,check)
+      check()
+      const target=device
+      await BleClient.connect(target,id=>{if(attempt===epoch && device===id) void closeLink('Bluetooth disconnected')})
+      if(attempt!==epoch) await BleClient.disconnect(target).catch(()=>{})
+      check()
+      await authenticate(check)
     }
+    check()
     capacity=device ? Math.max(1,Math.min(160,(await BleClient.getMtu(device).catch(()=>23))-20)) : 160
     if(android && device) await BleClient.requestConnectionPriority(device,1).catch(()=>{})
+    check()
     active = true
     if(device) await readLinkInfo()
+    check()
     syncButtons()
     window.scrollTo(0,0)
     panel.disabled = false
     connect.textContent = 'Disconnect'
     el('status').textContent = 'Connected via '+via
   } catch(e) {
-    await closeLink(e instanceof Error ? e.message : 'Check connection and code.')
-  } finally { candidate=undefined; refresh(); connect.disabled = scanButton.disabled = false }
+    if(attempt===epoch || device) await closeLink(automatic?'Could not reconnect. Tap Connect to try again.':
+      e instanceof Error ? e.message : 'Check connection and code.')
+  } finally {
+    candidate=undefined
+    connecting=false
+    refresh()
+    transport.disabled=active || !!closing
+    connect.disabled=scanButton.disabled=!!closing
+    void resumeLink()
+  }
+}
+async function resumeLink() {
+  const saved=resume
+  if(!saved || document.hidden || connecting) return
+  if(closing) await closing
+  if(document.hidden || resume!==saved || connecting) return
+  resume=undefined
+  if(active || scanning || candidate || owner!==saved.owner || transport.selectedIndex!==saved.transport) return
+  await openLink(true)
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden) {
     scanning?.abort()
-    if(active) void closeLink('Disconnected while in background')
-  }
+    if(active && owner && !candidate) resume={owner,transport:transport.selectedIndex}
+    if(active || connecting) void closeLink('Disconnected while in background')
+  } else void resumeLink()
 })
 async function sendLine(line:string) {
   const run=generation
@@ -469,7 +523,7 @@ async function sendLine(line:string) {
 let last=0
 setInterval(async()=>{
   const enter=sendRequested && !draining && !phrases.length
-  if(!active || busy || provisioning || (!enter && !phrases.length && !dirty && !live && Date.now()-last<4000)) return
+  if(document.hidden || !active || busy || provisioning || (!enter && !phrases.length && !dirty && !live && Date.now()-last<4000)) return
   busy=true
   last=Date.now()
   const run=generation

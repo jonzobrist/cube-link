@@ -10,6 +10,10 @@ Dictate from an Android phone through a Waveshare ESP32-S3-LCD-1.47 (native USB 
 4. Hold BOOT on the running board for five seconds and release to forget the phone and saved network and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
 5. Set rotation from stationary to double speed and adjust voxel intensity. Hold the microphone button for audio-reactive movement. Reset animation resets both sliders.
 
+## Returning to the app
+
+If the app was connected when you switched away, returning makes one attempt to authenticate the same cube using the selected connection mode. The microphone stays off. Pending text, drafts and Full send requests are discarded when you leave. Tap **Disconnect** before switching away to stay disconnected. A fresh app launch or failed reconnect requires **Connect**.
+
 ## Moving between networks
 
 Pair over Bluetooth LE. The saved phone can reconnect over Bluetooth without Wi-Fi or internet. In **Set up cube Wi-Fi**, enter a 2.4 GHz personal network name and password and tap **Save and join**. The phone encrypts and authenticates each fragment using the pairing key. One network is stored in the board’s ordinary flash preferences. Anyone with physical flash access could recover it. **Forget saved network** removes the setting.
