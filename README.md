@@ -1,6 +1,6 @@
 # Cube Link STT
 
-Dictate from an Android phone through an ESP32-C6-LCD-1.47 into a Wayland computer. Android and iPhone can also control the 343-voxel animation. Choose Bluetooth LE or the board's own Wi-Fi hotspot. No account or router is required.
+Dictate from an Android phone through an ESP32-C6-LCD-1.47 into Windows, macOS or Linux (Wayland). Android and iPhone can also control the 343-voxel animation. Choose Bluetooth LE or the board's own Wi-Fi hotspot. No account or router is required.
 
 ## Pair a phone
 
@@ -10,7 +10,24 @@ Dictate from an Android phone through an ESP32-C6-LCD-1.47 into a Wayland comput
 4. Hold BOOT on the running board for five seconds and release to forget the phone and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
 5. Set rotation from stationary to double speed and adjust voxel intensity. Use Turn on microphone for audio-reactive movement. Reset animation resets both sliders.
 
-## Computer keyboard (Android to Linux)
+## Computer keyboard
+
+**Speech recognition runs on the Android phone.** The phone uses its microphone and the bundled English model. It sends animation levels and finished text to the paired cube. The computer receives text over USB. Neither the computer nor the ESP32 runs the model.
+
+### Windows and Mac
+
+Download the matching receiver from [Releases](https://github.com/jonzobrist/cube-link/releases/latest). These are test builds. The Windows executable has no publisher signature and the Mac app is ad hoc signed without Apple notarization. Operating system security settings may block them. Only run software you trust.
+
+1. Connect the paired display to the computer with a USB **data** cable. Close other programs using its serial port.
+2. **Windows 10/11** — open the Windows EXE. It uses .NET Framework 4.x. Use a regular, non-elevated app such as Notepad for the first test.
+3. **Mac** — unzip the download and move Cube Link STT into Applications. Open it and allow Accessibility access when prompted. Start typing again after granting access. The build targets macOS 12 or newer on Intel and Apple silicon.
+4. Select the display port and click **Start typing**. If several displays are connected, unplug the others and refresh. Keep the receiver running.
+5. Click in a blank document. On the paired Android phone select **Computer keyboard · USB** and tap **Turn on microphone**. Speak English and pause briefly. Keep the phone app in the foreground.
+6. Turn off the phone microphone, wait for the final phrase, then click **Stop typing** before changing tasks. No transcript is saved by the receivers. Avoid password fields and terminals. Input goes to the active window and the receiver cannot identify the intended text field.
+
+Rebuild locally with `desktop/windows/build.ps1` on Windows or `bash desktop/macos/build.sh` on a Mac with Xcode command line tools. Both build scripts run the receiver parser tests.
+
+### Linux (Wayland)
 
 The ESP32-C6 exposes USB serial. A receiver on the computer converts text into keyboard input. This is not a generic USB HID device. On a Linux Wayland session supporting virtual keyboards, install Python 3 and wtype, plug in the board and run the following with the specific serial path for your board.
 

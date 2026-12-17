@@ -37,7 +37,7 @@ static NSString *phrase(NSData *line) {
     return [s substringFromIndex:10];
 }
 
-static BOOL typeText(NSString *text,pid_t target) {
+static BOOL cubeTypePhrase(NSString *text,pid_t target) {
     if (!AXIsProcessTrusted() || target<=0 || target==getpid()) return NO;
     if (CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState) &
         (kCGEventFlagMaskCommand|kCGEventFlagMaskControl|kCGEventFlagMaskAlternate|kCGEventFlagMaskShift)) return NO;
@@ -161,7 +161,7 @@ static BOOL typeText(NSString *text,pid_t target) {
         NSString *text=phrase(line);
         [line setLength:0];
         if (!text) continue;
-        if (!typeText(text,target)) {
+        if (!cubeTypePhrase(text,target)) {
             [self stop:@"Typing paused. Check Accessibility, focus a document and release modifier keys."];
             return;
         }
