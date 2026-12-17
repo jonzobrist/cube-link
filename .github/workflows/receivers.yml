@@ -1,0 +1,26 @@
+name: USB receivers
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop/macos/**', 'desktop/windows/**', '.github/workflows/receivers.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./desktop/windows/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows
+          path: desktop/windows/build/Cube-Link-STT-Windows.exe
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash desktop/macos/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macOS
+          path: desktop/macos/build/Cube-Link-STT-macOS.zip
