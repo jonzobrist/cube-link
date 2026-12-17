@@ -18,7 +18,7 @@ cat >"$app/Contents/Info.plist" <<'PLIST'
 PLIST
 bin="$app/Contents/MacOS/Receiver"
 clang -O2 -fobjc-arc -arch x86_64 -arch arm64 -mmacosx-version-min=12.0 Receiver.m -framework Cocoa -framework IOKit -framework ApplicationServices -o "$bin"
-lipo -verify_arch x86_64 arm64 "$bin"
+lipo "$bin" -verify_arch x86_64 arm64
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 "$bin" --test
