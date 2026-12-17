@@ -105,3 +105,7 @@ arduino-cli upload --fqbn "$board" --input-dir build -p /dev/ttyACM0 cube
 A 20-byte control command contains four bytes of phone randomness during pairing or mode, speed, intensity and volume during control. Live frames use a leading hex A and seven 4-bit column levels. Version 3.1 text frames carry up to 160 ASCII characters plus a flag byte, bounded by the negotiated transport size. Each body is followed by a 16-byte tag. Bluetooth uses the challenge and command characteristics in [radio.h](cube/radio.h). Wi-Fi uses GET /challenge and POST /control with hexadecimal encoding at 192.168.4.1.
 
 Animation and recorded envelope adapted from SPE Labs' [tstt](https://github.com/spelabs-ai/tstt) under the [MIT license](LICENSE).
+
+## Research
+
+[Personalized voice commands on ESP32-C6](docs/voice-commands.md) describes the proposed transfer-learning experiment and hardware tests.
