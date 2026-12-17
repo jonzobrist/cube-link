@@ -77,12 +77,18 @@ public class KeyboardPlugin extends Plugin {
     private void record(PluginCall call,int id,boolean dictate,int pauseMs) {
         android.media.AudioRecord in=null;
         boolean started=false;
+        boolean bluetooth=call.getBoolean("headset",false);
+        Headset route=new Headset();
         try {
+            if(bluetooth) route.connect(getContext());
+            if(id!=session || !capture) {call.reject("Microphone stopped.");return;}
             int min=android.media.AudioRecord.getMinBufferSize(16000,16,2);
-            in=new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            in=new android.media.AudioRecord(bluetooth?android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION:
+                android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 16000,android.media.AudioFormat.CHANNEL_IN_MONO,android.media.AudioFormat.ENCODING_PCM_16BIT,Math.max(min,8192));
             in.startRecording();
             if(in.getRecordingState()!=android.media.AudioRecord.RECORDSTATE_RECORDING) throw new IllegalStateException();
+            if(bluetooth) route.verify(in);
             started=true;
             call.resolve();
             short[] audio=new short[16000*7];
@@ -91,6 +97,7 @@ public class KeyboardPlugin extends Plugin {
             while(id==session && capture) {
                 int n=in.read(audio,count,Math.min(1280,audio.length-count));
                 if(n<=0) throw new IllegalStateException();
+                if(bluetooth) route.verify(in);
                 double sum=0;
                 for(int k=count;k<count+n;k++) sum+=(double)audio[k]*audio[k];
                 count+=n;
@@ -115,10 +122,11 @@ public class KeyboardPlugin extends Plugin {
             if(id==session && dictate && spoken>=2560) phrase(id,audio,count);
         } catch(Exception error) {
             if(id==session) capture=false;
-            if(!started) call.reject("Could not open the phone microphone.");
+            if(!started) call.reject(bluetooth?"Bluetooth mic unavailable. Check headset call audio and Android 12+ support.":"Could not open the phone microphone.");
             else if(id==session) notifyListeners("failed",new JSObject());
         } finally {
             if(in!=null) in.release();
+            route.close();
             if(getActivity()!=null) getActivity().runOnUiThread(()->{
                 if(!capture && getActivity()!=null) getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });

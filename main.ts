@@ -4,7 +4,7 @@ import { BleClient } from '@capacitor-community/bluetooth-le'
 import {SecureStoragePlugin as store} from 'capacitor-secure-storage-plugin'
 import {bytesToHex,hexToBytes} from '@noble/hashes/utils'
 import {scan} from './camera'
-import { packet, sign, spectrum, textFrame, textBlock, printable } from './protocol.js'
+import { packet, sign, spectrum, textFrame, textBlock, networkBytes, networkFrame, printable } from './protocol.js'
 
 const service = '2bdc5040-0698-4264-a0dc-1114db55cb12'
 const characteristic = '2bdc5041-0698-4264-a0dc-1114db55cb12'
@@ -20,7 +20,7 @@ let device = '', active = false, busy = false, dirty = false
 let mic:MediaStream|undefined, context:AudioContext|undefined, analyser:AnalyserNode|undefined
 const samples = new Uint8Array(256)
 function help() {
-  el('help').textContent = transport.selectedIndex ?
+  el('help').textContent = transport.selectedIndex===1 ? 'Join the same Wi-Fi as your cube. Set up its network over Bluetooth first. If unavailable, Connect tries Bluetooth.' : transport.selectedIndex===2 ?
     'Join Cube-XXXX in Wi-Fi settings with the Wi-Fi password on the screen. Stay connected without internet.' :
     'Scan the code below the cube. Keep other cameras away until pairing finishes.'
 }
@@ -31,7 +31,7 @@ const android=Capacitor.getPlatform()==='android'
 const setup=registerPlugin<{
   models(opts:{choice?:string}):Promise<ModelState>,
   enable():Promise<void>,choose():Promise<void>,
-  start(opts:{dictate:boolean,pauseMs:number}):Promise<void>, stop(opts:{discard:boolean}):Promise<void>,
+  start(opts:{dictate:boolean,pauseMs:number,headset:boolean}):Promise<void>, stop(opts:{discard:boolean}):Promise<void>,
   addListener(name:string,cb:(event:any)=>void):Promise<unknown>
 }>('KeyboardSetup')
 type ModelState={active:string,choice:string,result:string,cohere:boolean,tiny:boolean}
@@ -53,6 +53,10 @@ function showModels(state:ModelState) {
   modelChoice.onchange=update
   update()
 }
+const wifiFields=el('wifiFields') as HTMLFieldSetElement
+const wifiPass=el('wifiPass') as HTMLInputElement
+const headset=el('headset') as HTMLSelectElement
+let provisioning=false
 const output=el('output') as HTMLSelectElement
 const toggle=el('toggle') as HTMLButtonElement
 const meter=el('meter') as HTMLMeterElement
@@ -94,7 +98,9 @@ function syncButtons() {
   el('model').hidden=!android
   el('speechSettings').hidden=!android || output.value!=='computer'
   el('reviewBox').hidden=!reviewing()
-  const locked=starting || live || draining || sendRequested || !!phrases.length
+  const locked=provisioning || starting || live || draining || sendRequested || !!phrases.length
+  wifiFields.disabled=locked
+  headset.disabled=locked
   modelChoice.disabled=applyModel.disabled=locked || configuring
   pause.disabled=locked
   review.disabled=locked || !!draft.value
@@ -105,7 +111,7 @@ function syncButtons() {
   send.hidden=!android || output.value!=='computer'
   send.disabled=(reviewing() && (live || !!draft.value || !!phrases.length)) || starting || !active || sendRequested || draining
   talkMode.disabled=locked
-  toggle.disabled=configuring || (!hold() && starting) || !active || sendRequested || draining
+  toggle.disabled=provisioning || configuring || (!hold() && starting) || !active || sendRequested || draining
   const label=draining?'Finishing…':live?(hold()?'Release to finish':'Turn off microphone'):
     starting?'Opening microphone…':hold()?'Hold to talk':'Turn on microphone'
   if(toggle.textContent!==label) toggle.textContent=label
@@ -162,6 +168,9 @@ function showOutput() {
 }
 output.onchange=showOutput
 if(android) {
+  el('audioRoute').hidden=false
+  headset.value=localStorage.getItem('headset')==='bt'?'bt':'auto'
+  headset.onchange=()=>localStorage.setItem('headset',headset.value)
   void setup.models({}).then(showModels).catch(e=>el('model').textContent=e.message)
   void setup.addListener('download',({percent})=>{
     modelStatus.textContent=percent===100?'Verifying model…':'Downloading '+percent+'%'
@@ -211,7 +220,7 @@ if(android) {
 }
 showOutput()
 async function changeMic(press?:AbortSignal) {
-  if(configuring || starting || draining || sendRequested) return
+  if(provisioning || configuring || starting || draining || sendRequested) return
   if(!active) {el('status').textContent='Connect your cube first.';return}
   const run=generation
   starting=true
@@ -222,7 +231,7 @@ async function changeMic(press?:AbortSignal) {
       el('status').textContent='Microphone off'
       return
     }
-    if(android) await setup.start({dictate:output.value==='computer',pauseMs:Number(pause.value)})
+    if(android) await setup.start({headset:headset.value==='bt',dictate:output.value==='computer',pauseMs:Number(pause.value)})
     else {
       context=new AudioContext()
       await context.resume()
@@ -241,7 +250,7 @@ async function changeMic(press?:AbortSignal) {
     live=true
     output.disabled=true
     toggle.setAttribute('aria-pressed','true')
-    el('status').textContent='Listening • '+output.selectedOptions[0].textContent
+    el('status').textContent=(headset.value==='bt'?'Bluetooth mic • ':'Listening • ')+output.selectedOptions[0].textContent
     dirty=true
   } catch(e) {
     stopMic()
@@ -269,7 +278,7 @@ function message() {
   return packet(1,+speed.value,+light.value,0)
 }
 const nonceId = service.replace('5040','5042')
-const url='http://192.168.4.1'
+let url='http://192.168.4.1'
 const options={connectTimeout:3000,readTimeout:3000}
 const bytes=(view:DataView)=>new Uint8Array(view.buffer,view.byteOffset,view.byteLength)
 async function nonce() {
@@ -368,6 +377,9 @@ async function write() {
 }
 async function closeLink(reason:string) {
   active = false
+  el('wifiPanel').hidden=el('linkInfo').hidden=true
+  wifiPass.value=''
+  el('wifiResult').textContent=''
   stopMic()
   syncButtons()
   panel.disabled = true
@@ -393,20 +405,30 @@ connect.onclick = async () => {
     if(!candidate && !owner) return
     transport.disabled = scanButton.disabled = true
     el('status').textContent = 'Connecting…'
-    if (!transport.selectedIndex) {
+    let via=transport.value
+    if(transport.selectedIndex===1 && !candidate) {
+      url='http://'+owner!.name.toLowerCase()+'.local'
+      try {await authenticate()}
+      catch {via='Bluetooth LE (Wi-Fi unavailable)'}
+    } else if(transport.selectedIndex===2) {
+      url='http://192.168.4.1'
+      await authenticate()
+    } else via='Bluetooth LE'
+    if (via.startsWith('Bluetooth')) {
       await BleClient.initialize({androidNeverForLocation:true})
       device = await locate((candidate ?? owner)!.name)
       await BleClient.connect(device,id=>{if(device===id) void closeLink('Bluetooth disconnected')})
+      await authenticate()
     }
     capacity=device ? Math.max(1,Math.min(160,(await BleClient.getMtu(device).catch(()=>23))-20)) : 160
     if(android && device) await BleClient.requestConnectionPriority(device,1).catch(()=>{})
-    await authenticate()
     active = true
+    if(device) await readLinkInfo()
     syncButtons()
     window.scrollTo(0,0)
     panel.disabled = false
     connect.textContent = 'Disconnect'
-    el('status').textContent = 'Connected via '+transport.value
+    el('status').textContent = 'Connected via '+via
   } catch(e) {
     await closeLink(e instanceof Error ? e.message : 'Check connection and code.')
   } finally { candidate=undefined; refresh(); connect.disabled = scanButton.disabled = false }
@@ -447,7 +469,7 @@ async function sendLine(line:string) {
 let last=0
 setInterval(async()=>{
   const enter=sendRequested && !draining && !phrases.length
-  if(!active || busy || (!enter && !phrases.length && !dirty && !live && Date.now()-last<4000)) return
+  if(!active || busy || provisioning || (!enter && !phrases.length && !dirty && !live && Date.now()-last<4000)) return
   busy=true
   last=Date.now()
   const run=generation
@@ -465,7 +487,7 @@ setInterval(async()=>{
         el('delivery').textContent='Enter sent'
       }
       sendRequested=false
-    } else { await write();dirty=false }
+    } else { await write();dirty=false; if(device && !live) await readLinkInfo() }
   } catch {
     if(run!==generation) return
     if(active && (phrase || enter)) {
@@ -475,3 +497,44 @@ setInterval(async()=>{
     } else if(active) await closeLink('Connection lost. Check the display and reconnect.')
   } finally {busy=false;syncButtons()}
 },60)
+
+async function readLinkInfo() {
+  const id=device
+  try {
+    const data=await BleClient.read(id,service,service.replace('5040','5043'))
+    if(!active || device!==id || data.byteLength!==2) return
+    el('wifiPanel').hidden=el('linkInfo').hidden=false
+    const wifi=['No saved network','Searching for Wi-Fi','Wi-Fi connected'][data.getUint8(0)]
+    el('linkInfo').textContent=wifi+' · '+(data.getUint8(1)?'USB keyboard ready':'USB unavailable · check cable or C6 receiver')
+  } catch {
+    if(active && device===id) {
+      el('linkInfo').hidden=false
+      el('linkInfo').textContent='Wi-Fi setup requires cube firmware 3.5.'
+    }
+  }
+}
+async function provision(forget:boolean) {
+  if(!active || !device || !owner || provisioning || wifiFields.disabled) return
+  const id=device, current=owner, result=el('wifiResult')
+  provisioning=true
+  syncButtons()
+  let data:Uint8Array|undefined
+  try {
+    if(!forget) data=networkBytes((el('ssid') as HTMLInputElement).value,wifiPass.value)
+    wifiPass.value=''
+    result.textContent='Updating cube…'
+    while(busy && active) await new Promise(resolve=>setTimeout(resolve,50))
+    for(let i=0;i<(data?33:1);i++) {
+      if(!active || device!==id || owner!==current) throw Error('Disconnected.')
+      const n=await nonce()
+      const body=data?networkFrame(current.key,n,data,i):Uint8Array.of(241,0,0,0)
+      if(!active || device!==id) throw Error('Disconnected.')
+      await exchange(sign(current.key,n,body))
+    }
+    result.textContent=forget?'Network forgotten.':'Saved. Wait for Wi-Fi connected above, then disconnect and choose Shared Wi-Fi.'
+    last=0
+  } catch(e:any) {result.textContent=e.message}
+  finally {data?.fill(0); provisioning=false; syncButtons()}
+}
+el('wifiSave').onclick=()=>void provision(false)
+el('wifiForget').onclick=()=>void provision(true)

@@ -13,7 +13,7 @@ PartOf=graphical-session.target
 
 [Service]
 ExecStart=/usr/bin/python3 %h/.local/lib/cube-link/receiver.py "$1"
-Restart=on-failure
+Restart=always
 RestartSec=3
 NoNewPrivileges=yes
 

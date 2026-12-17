@@ -1,9 +1,15 @@
 #include <Adafruit_ST7789.h>
 #include "demo.h"
 
-// Waveshare ESP32-C6-LCD-1.47
+#include "keyboard.h"
 constexpr int widthPx = 172, heightPx = 200;
-constexpr int cs = 14, dc = 15, rst = 21, bl = 22;
+#if CONFIG_IDF_TARGET_ESP32S3
+constexpr int cs=42, dc=41, rst=39, bl=48, bootPin=0;
+#elif CONFIG_IDF_TARGET_ESP32C6
+constexpr int cs=14, dc=15, rst=21, bl=22, bootPin=9;
+#else
+#error Unsupported Cube Link board
+#endif
 Adafruit_ST7789 lcd(&SPI, cs, dc, rst);
 GFXcanvas16 frame(widthPx, heightPx);
 #include "radio.h"
@@ -26,6 +32,7 @@ bool connected;
 unsigned long frames, drawMs, sendMs;
 
 void update(uint32_t now) {
+#if CONFIG_IDF_TARGET_ESP32C6
   static uint8_t payload[18];
   static unsigned used = sizeof(payload);
   while (Serial.available()) {
@@ -49,6 +56,7 @@ void update(uint32_t now) {
     }
   }
   if (connected && now - lastPacket < 1000) return;
+#endif
   connected = false;
   assembly = fminf(1, now * .00045f);
   dim = 0;
@@ -63,10 +71,15 @@ float unit(float x) { return fminf(1, fmaxf(0, x)); }
 float mix(float a, float b, float t) { return a + (b-a)*t; }
 
 void setup() {
+#if CONFIG_IDF_TARGET_ESP32S3
+  startKeyboard();
+  SPI.begin(40,-1,45,cs);
+#else
   Serial.begin(115200);
   pinMode(4, OUTPUT);
   digitalWrite(4, HIGH); // deselect SD
   SPI.begin(7, 5, 6, cs);
+#endif
   lcd.init(widthPx, 320);
   lcd.setSPISpeed(40000000);
   lcd.fillScreen(0);
@@ -200,6 +213,7 @@ void render(float t) {
 void loop() {
   uint32_t now = millis();
   update(now);
+  updateNetwork();
   api.handleClient();
   pairingScreen();
   static float angle = 0;

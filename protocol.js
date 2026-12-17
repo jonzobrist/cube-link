@@ -61,3 +61,20 @@ export function printable(text) {
     .replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-')
     .replace(/[^ -~]/g,' ').trim()
 }
+
+// Fixed-size padded credentials fit in 33 authenticated minimum-MTU writes.
+export function networkBytes(ssid,password) {
+  const enc=new TextEncoder(), name=enc.encode(ssid), pass=enc.encode(password)
+  if(!name.length || name.length>32 || ssid.includes('\0')) throw Error('Network name must be 1–32 bytes.')
+  if(pass.length<8 || pass.length>63 || password.includes('\0')) throw Error('Use a Wi-Fi password of 8–63 bytes.')
+  const data=new Uint8Array(99)
+  data.set(name)
+  data.set(pass,33)
+  return data
+}
+export function networkFrame(key,nonce,data,index) {
+  if(data.length!==99 || !Number.isInteger(index) || index<0 || index>=33) throw Error('Invalid network fragment')
+  const op=208+index
+  const mask=hmac(sha256,hexToBytes(key),concatBytes(Uint8Array.of(6),nonce,Uint8Array.of(op,0,0,0)))
+  return Uint8Array.of(op,...data.slice(3*index,3*index+3).map((v,i)=>v^mask[i]))
+}

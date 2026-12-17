@@ -21,8 +21,17 @@ summary{padding:16px 0;cursor:pointer}
 </style></head><body>
 <div id="symbol" aria-hidden="true">❖</div><small>ESP32 • C6</small><h1>Cube Link STT</h1>
 <p id="status" role="status">Ready to pair</p>
+<p id="linkInfo" role="status" hidden></p>
+<details id="wifiPanel" hidden><summary>Set up cube Wi-Fi</summary>
+<p>Use a 2.4 GHz personal network. Bluetooth stays available when you move. Saving replaces the previous network.</p>
+<fieldset id="wifiFields">
+<label>Network name<input id="ssid" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="32"></label>
+<label>Password<input type="password" id="wifiPass" autocomplete="new-password" maxlength="63"></label>
+<button id="wifiSave">Save and join</button>
+<button id="wifiForget" style="background:#29394f;color:white">Forget saved network</button>
+</fieldset><p id="wifiResult" role="status"></p></details>
 <section id="connection">
-<label>Connection<select id="transport"><option>Bluetooth LE</option><option>Wi-Fi</option></select></label>
+<label>Connection<select id="transport"><option>Bluetooth LE</option><option>Shared Wi-Fi</option><option>Cube hotspot</option></select></label>
 <p id="help"></p>
 <button id="scan">Scan cube with camera</button>
 <video hidden playsinline muted id="camera" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px"></video>
@@ -36,6 +45,7 @@ summary{padding:16px 0;cursor:pointer}
 <div id="live"><button id="toggle" disabled aria-pressed="false">Hold to talk</button>
 <button id="send" disabled style="background:#62d7ff;font-size:1.15rem" aria-label="Full send! Press Enter on the computer"><span aria-hidden="true">🏴‍☠️</span> Full send!</button>
 <button id="clear" style="background:#29394f;color:white">Clear unsent text</button>
+<label id="audioRoute" hidden>Microphone<select id="headset"><option value="auto">Android default</option><option value="bt">Bluetooth headset only</option></select></label>
 <label>Microphone control<select id="talkMode"><option value="hold">Hold to talk</option><option value="tap">Tap to start and stop</option></select></label>
 <p id="delivery" role="status"></p>
 <meter id="meter" min="0" max="15" value="0" style="width:100%" aria-label="Microphone level"></meter>

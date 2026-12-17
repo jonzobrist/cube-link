@@ -79,3 +79,18 @@ pressEvent('pointerdown')
 pressEvent('pointerup')
 pressEvent('click')
 assert.equal(events.at(-1),'tap')
+import {networkBytes,networkFrame} from './protocol.js'
+const credentials=networkBytes('A'.repeat(32),'P'.repeat(63))
+assert.equal(credentials.length,99)
+assert.throws(()=>networkBytes('é'.repeat(17),'password'))
+assert.throws(()=>networkBytes('ssid','short'))
+assert.throws(()=>networkBytes('ssid','p'.repeat(64)))
+assert.throws(()=>networkFrame(key,nonce,credentials,33))
+for(let i=0;i<33;i++) {
+  const n=Buffer.from(nonce)
+  n[15]=i
+  const b=networkFrame(key,n,credentials,i)
+  const pad=createHmac('sha256',Buffer.from(key,'hex')).update(Buffer.concat([Buffer.of(6),n,Buffer.of(208+i,0,0,0)])).digest()
+  assert.equal(sign(key,n,b).data.length,20)
+  for(let j=0;j<3;j++) assert.equal(b[1+j]^pad[j],credentials[i*3+j])
+}

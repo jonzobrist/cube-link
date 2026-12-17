@@ -52,11 +52,17 @@ bool mac(uint8_t domain,const uint8_t *body,uint8_t *out,size_t size=4) {
 // The receiver periodically announces itself. Only complete printable lines
 // are delivered. Enter requires its own authenticated button packet.
 std::atomic<uint32_t> receiverSeen{0}, enterReceiver{0};
+#include "wifi_setup.h"
 bool usbText(const uint8_t *msg,size_t size) {
   static char line[481];
   static unsigned used=0;
   static bool open=false;
   static uint32_t last=0;
+#if CONFIG_IDF_TARGET_ESP32S3
+  if(!typing || !USB) return false;
+  if(msg[0]==0xB5)
+    return msg[1]==0x45 && msg[2]==0x4e && msg[3]==0x54 && enqueueKeys("\n");
+#else
   uint32_t seen=receiverSeen.load();
   if(!seen || millis()-seen>3000) return false;
   if(msg[0]==0xB5) {
@@ -65,6 +71,7 @@ bool usbText(const uint8_t *msg,size_t size) {
     Serial.print("CUBE_ENTER\n");
     return true;
   }
+#endif
   // C0..C3 carry 1-160 bytes. Flags mark the first and final block.
   if((msg[0]&0xfc)==0xc0) {
     if(msg[0]&1) { used=0; open=true; last=millis(); }
@@ -93,9 +100,14 @@ bool usbText(const uint8_t *msg,size_t size) {
     open=false;
     if(!used) return false;
     line[used]=0;
+#if CONFIG_IDF_TARGET_ESP32S3
+    bool sent=enqueueKeys(line);
+#else
     Serial.printf("CUBE_TEXT %s\n",line);
+    bool sent=true;
+#endif
     memset(line,0,sizeof(line));
-    return true;
+    return sent;
   }
   unsigned n=msg[0]-0xB0;
   if(n>3 || used+n>480) return false;
@@ -117,7 +129,7 @@ void rotateNonce() {
 }
 
 // The first authenticated packet binds a phone. Later packets carry controls.
-bool command(const uint8_t *msg,size_t len,uint8_t *reply) {
+bool command(const uint8_t *msg,size_t len,uint8_t *reply,bool ble=false) {
   std::lock_guard<std::mutex> lock(guard);
   uint8_t tag[16];
   if(len<18 || len>177) return false;
@@ -133,6 +145,11 @@ bool command(const uint8_t *msg,size_t len,uint8_t *reply) {
     memcpy(secret,owner,16);
     paired=true;
   } else {
+    if(ble && msg[0]>=0xd0 && msg[0]<=0xf1) {
+      if(!provision(msg)) return false;
+      rotateNonce();
+      return true;
+    }
     if (block || (msg[0]>>4)==0xB) {
       if(!usbText(msg,size)) return false;
       rotateNonce();
@@ -156,7 +173,7 @@ class Input : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic *ch, NimBLEConnInfo &) override {
     auto msg=ch->getValue();
     uint8_t reply[16];
-    if(command(msg.data(),msg.size(),reply)) ch->setValue(reply,16);
+    if(command(msg.data(),msg.size(),reply,true)) ch->setValue(reply,16);
     else ch->setValue("ERR");
   }
 };
@@ -171,10 +188,11 @@ void drawCode(esp_qrcode_handle_t qr) {
 bool compact=true;
 void pairingScreen() {
   static uint32_t held=0;
-  if(digitalRead(9)==HIGH) held=0;
+  if(digitalRead(bootPin)==HIGH) held=0;
   else if(!held) held=millis();
   else if(millis()-held>=5000) {
     std::lock_guard<std::mutex> lock(guard);
+    if(prefs.isKey("wifi")) prefs.remove("wifi");
     if(!prefs.isKey("owner") || prefs.remove("owner")) ESP.restart();
     held=0;
   }
@@ -187,8 +205,9 @@ void pairingScreen() {
 }
 
 void startRadio() {
-  pinMode(9,INPUT_PULLUP);
-  WiFi.mode(WIFI_AP);
+  pinMode(bootPin,INPUT_PULLUP);
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_AP_STA);
   snprintf(network,sizeof(network),"Cube-%04X",(unsigned)(ESP.getEfuseMac()>>32)&65535);
   snprintf(password,sizeof(password),"%08X%04X",(unsigned)esp_random(),(unsigned)esp_random()&65535);
   WiFi.softAP(network,password);
@@ -209,11 +228,16 @@ void startRadio() {
     String payload=String("CL2:")+(network+5)+":"+hexBytes(secret,16);
     esp_qrcode_generate(&cfg,payload.c_str());
   }
+  wifiChanged=true;
+  WiFi.setAutoReconnect(false);
+  MDNS.begin(network);
   NimBLEDevice::init(network);
   auto server=NimBLEDevice::createServer();
   server->advertiseOnDisconnect(true);
   auto svc=server->createService(serviceId);
   nonceChar=svc->createCharacteristic(nonceId,NIMBLE_PROPERTY::READ,16);
+  wifiStatus=svc->createCharacteristic("2bdc5043-0698-4264-a0dc-1114db55cb12",NIMBLE_PROPERTY::READ,2);
+  updateNetwork();
   rotateNonce();
   auto ch=svc->createCharacteristic(controlId,NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::READ,177);
   static Input input;

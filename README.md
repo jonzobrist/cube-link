@@ -1,20 +1,30 @@
 # Cube Link STT
 
-Dictate from an Android phone through an ESP32-C6-LCD-1.47 into Windows, macOS or Linux (Wayland). Android and iPhone can also control the 343-voxel animation. Choose Bluetooth LE or the board's own Wi-Fi hotspot. No account or router is required.
+Dictate from an Android phone through a Waveshare ESP32-S3-LCD-1.47 (native USB keyboard) or ESP32-C6-LCD-1.47 (serial receiver) into Windows, macOS or Linux (Wayland). Android and iPhone can also control the 343-voxel animation. Choose Bluetooth LE, shared Wi-Fi or the board's own hotspot. No account or router is required.
 
 ## Pair a phone
 
-1. Flash the matching v3.1 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
+1. Flash the matching v3.5 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
 2. Open **Cube Link STT**. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
-3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. For Wi-Fi, join the displayed Cube network using the Wi-Fi password shown on the LCD, stay connected without internet, select Wi-Fi and connect. The Wi-Fi password changes on each reboot.
-4. Hold BOOT on the running board for five seconds and release to forget the phone and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
+3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. For Wi-Fi, join the displayed Cube network using the Wi-Fi password shown on the LCD, stay connected without internet, select Cube hotspot and connect. The Wi-Fi password changes on each reboot.
+4. Hold BOOT on the running board for five seconds and release to forget the phone and saved network and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
 5. Set rotation from stationary to double speed and adjust voxel intensity. Hold the microphone button for audio-reactive movement. Reset animation resets both sliders.
+
+## Moving between networks
+
+Pair over Bluetooth LE. The saved phone can reconnect over Bluetooth without Wi-Fi or internet. In **Set up cube Wi-Fi**, enter a 2.4 GHz personal network name and password and tap **Save and join**. The phone encrypts and authenticates each fragment using the pairing key. One network is stored in the board’s ordinary flash preferences. Anyone with physical flash access could recover it. **Forget saved network** removes the setting.
+
+When **Wi-Fi connected** appears, disconnect and choose **Shared Wi-Fi** on the same LAN. The app uses the cube’s .local hostname. Networks with client isolation or blocked multicast may prevent discovery. A failed shared-network connection tries Bluetooth. If you move during dictation, reconnect before speaking again. The cube retries its saved network every 30 seconds. The hotspot and Bluetooth remain available for recovery. Enterprise logins and captive portals are unsupported.
 
 ## Computer keyboard
 
 **Speech recognition runs on the Android phone.** The phone uses its microphone and the selected English model. It sends animation levels and finished text to the paired cube. The computer receives text over USB. Neither the computer nor the ESP32 runs the model.
 
-### Windows and Mac
+### ESP32-S3 native USB keyboard
+
+Use the Waveshare ESP32-S3-LCD-1.47 with its native USB data port. Select **Computer keyboard · USB** in the Android controller. The S3 enumerates as a standard HID keyboard. Skip all receiver instructions below. The current app sends printable US English text and a separate Enter action. Use a US keyboard layout with Caps Lock off. Focus a blank document before speaking. The board queues whole phrases and reports acceptance before the last key is typed. Keep focus until typing finishes. This target has been compiled but still needs physical validation.
+
+### ESP32-C6 receiver on Windows and Mac
 
 Download the matching receiver from [Releases](https://github.com/jonzobrist/cube-link/releases/latest). These are test builds. The Windows executable has no publisher signature and the Mac app is ad hoc signed without Apple notarization. Operating system security settings may block them. Only run software you trust.
 
@@ -27,7 +37,7 @@ Download the matching receiver from [Releases](https://github.com/jonzobrist/cub
 
 Rebuild locally with `desktop/windows/build.ps1` on Windows or `bash desktop/macos/build.sh` on a Mac with Xcode command line tools. Both build scripts run the receiver parser tests.
 
-### Linux (Wayland)
+### ESP32-C6 receiver on Linux (Wayland)
 
 The ESP32-C6 exposes USB serial. A receiver on the computer converts text into keyboard input. This is not a generic USB HID device. On a Linux Wayland session supporting virtual keyboards, install Python 3 and wtype, plug in the board and run the following with the specific serial path for your board.
 
@@ -41,6 +51,9 @@ The installer enables a user service that opens only that device. Stop it before
 Select **Computer keyboard · USB** in the foreground Android app and focus a blank document on the computer. Hold **Hold to talk** while speaking and release to finish. By default, a pause of about 0.48 seconds ends a phrase. Long phrases split at 7 seconds. The phone sends the final English text through the board. The receiver types printable ASCII into the currently focused window, including a trailing space. Only a tap on **Full send!** requests Enter. Keep the intended field focused until the last phrase arrives. Avoid terminals and password fields. The computer cannot detect which field you intended.
 
 ## Microphone control
+
+In the Android foreground controller, **Bluetooth headset only** requests a call-capable headset on Android 12 or later. Wait for the Bluetooth mic indicator before speaking. If the headset route is unavailable, capture stops. The headset connects to the phone separately from the cube’s BLE control link. Speaker output is managed by Android. The Android system keyboard still follows the default recording route.
+
 
 Hold to talk is the default. Release to finish the phrase without pressing Enter. On the controller, Space or Enter held on the focused talk button also works. Choose **Tap to start and stop** for hands-free sessions or switch access. The Android keyboard has its own mode switch. These preferences are saved independently.
 
@@ -96,7 +109,15 @@ Select your signing team for App in Xcode and run on the connected iPhone. Repea
 
 ## Firmware
 
-Tested target is the 8 MB C6FH8 with a 172 × 320 ST7789, MOSI 6, SCLK 7, CS 14, DC 15, reset 21 and backlight 22. Back up existing firmware before flashing. The huge_app partition layout replaces the previous partition table.
+For the Waveshare ESP32-S3-LCD-1.47, use the same Arduino libraries below with this board configuration. Hold BOOT while resetting to enter download mode for subsequent flashes. A merged release image is for first installation at offset 0 only. It overwrites the flash including existing pairing. Never cross-flash S3 and C6 images.
+
+```sh
+board=esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,FlashSize=16M,PartitionScheme=huge_app
+arduino-cli compile --fqbn "$board" --output-dir build/s3 cube
+arduino-cli upload --fqbn "$board" --input-dir build/s3 -p /dev/ttyACM0 cube
+```
+
+The C6 target is the 8 MB C6FH8 with a 172 × 320 ST7789, MOSI 6, SCLK 7, CS 14, DC 15, reset 21 and backlight 22. Back up existing firmware before flashing. The huge_app partition layout replaces the previous partition table.
 
 ```sh
 index=https://espressif.github.io/arduino-esp32/package_esp32_index.json

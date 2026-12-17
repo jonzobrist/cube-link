@@ -49,7 +49,8 @@ if __name__ == "__main__":
     path = sys.argv[1]
     while True:
         try:
-            with open(path, "r+b", buffering=0) as port:
+            fd = os.open(path, os.O_RDWR | os.O_NOCTTY)
+            with os.fdopen(fd, "r+b", buffering=0) as port:
                 receive(port.fileno())
         except (OSError, termios.error):
             pass
