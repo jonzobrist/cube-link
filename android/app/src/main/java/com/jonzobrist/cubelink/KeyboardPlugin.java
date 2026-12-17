@@ -34,7 +34,9 @@ public class KeyboardPlugin extends Plugin {
         int id=++session;
         capture=true;
         boolean dictate=call.getBoolean("dictate",false);
-        new Thread(()->record(call,id,dictate),"cube-audio").start();
+        int pauseMs=Math.max(320,Math.min(2000,call.getInt("pauseMs",480)));
+        getActivity().runOnUiThread(()->getActivity().getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+        new Thread(()->record(call,id,dictate,pauseMs),"cube-audio").start();
     }
     @PluginMethod public void stop(PluginCall call) {
         capture=false;
@@ -57,7 +59,7 @@ public class KeyboardPlugin extends Plugin {
         });
     }
 
-    private void record(PluginCall call,int id,boolean dictate) {
+    private void record(PluginCall call,int id,boolean dictate,int pauseMs) {
         android.media.AudioRecord in=null;
         boolean started=false;
         try {
@@ -90,17 +92,21 @@ public class KeyboardPlugin extends Plugin {
                     System.arraycopy(audio,count-keep,audio,0,keep);
                     count=keep;
                 }
-                if(count==audio.length || (spoken>0 && quiet>=7680)) {
+                if(count==audio.length || (spoken>0 && quiet>=16*pauseMs)) {
                     if(dictate && spoken>=2560) phrase(id,audio,count);
                     count=quiet=spoken=0;
                 }
             }
             if(id==session && dictate && spoken>=2560) phrase(id,audio,count);
         } catch(Exception error) {
+            if(id==session) capture=false;
             if(!started) call.reject("Could not open the phone microphone.");
             else if(id==session) notifyListeners("failed",new JSObject());
         } finally {
             if(in!=null) in.release();
+            if(getActivity()!=null) getActivity().runOnUiThread(()->{
+                if(!capture && getActivity()!=null) getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
             // All earlier phrase callbacks must precede a manual Enter.
             if(started && id==session) speech.execute(()->{
                 if(id==session) notifyListeners("drained",new JSObject());

@@ -26,6 +26,11 @@ public class VoiceKeyboard extends InputMethodService {
     private Button button(String label, View.OnClickListener action) {
         Button b=new Button(this);
         b.setText(label);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight((int)(56*getResources().getDisplayMetrics().density));
+        b.setPadding(4,4,4,4);
+        b.setAllCaps(false);
         b.setOnClickListener(action);
         return b;
     }
@@ -56,6 +61,12 @@ public class VoiceKeyboard extends InputMethodService {
             if(!listening && talk.isEnabled() && !sendDefaultEditorAction(true))
                 sendDownUpKeyEvents(android.view.KeyEvent.KEYCODE_ENTER);
         }));
+        for(int i=0;i<row.getChildCount();i++) {
+            row.getChildAt(i).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        }
+        row.getChildAt(2).setContentDescription("Backspace");
+        row.getChildAt(3).setContentDescription("Enter or editor action");
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         panel.addView(row);
         return panel;
     }
@@ -71,7 +82,7 @@ public class VoiceKeyboard extends InputMethodService {
              variant==InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         talk.setEnabled(!password);
         talk.setText("Dictate");
-        status.setText(password?"Password field • use another keyboard":"English • on device");
+        status.setText(password?"Password field • use another keyboard":"Parakeet 110M • offline");
     }
 
     private void cancel() {
@@ -135,13 +146,16 @@ public class VoiceKeyboard extends InputMethodService {
 
     static synchronized String transcribe(android.content.Context context, short[] pcm) throws IOException {
         System.loadLibrary("voice");
-        File file=new File(context.getFilesDir(),"tiny-v1.tstt");
-        if(file.length()!=13939686) {
-            try(InputStream in=context.getAssets().open("tiny.tstt"); OutputStream out=new FileOutputStream(file)) {
-                byte[] buf=new byte[65536];
+        File file=new File(context.getNoBackupFilesDir(),"parakeet-2a817b96.tstt");
+        if(file.length()!=116518407L) {
+            File tmp=new File(context.getNoBackupFilesDir(),"parakeet.tmp");
+            try(InputStream in=context.getAssets().open("parakeet.tstt"); OutputStream out=new FileOutputStream(tmp)) {
+                byte[] buf=new byte[262144];
                 int n;
                 while((n=in.read(buf))>0) out.write(buf,0,n);
             }
+            if(tmp.length()!=116518407L || !tmp.renameTo(file)) throw new IOException("Model extraction failed");
+            new File(context.getFilesDir(),"tiny-v1.tstt").delete();
         }
         String text=pcm.length<4000?"":decode(file.getPath(),pcm);
         if(text==null) throw new IOException();

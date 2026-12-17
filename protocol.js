@@ -54,3 +54,10 @@ export function textBlock(key, nonce, chunk, first, last) {
   }
   return frame
 }
+
+// USB receivers accept printable ASCII. Preserve common typographic punctuation.
+export function printable(text) {
+  return text.normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-')
+    .replace(/[^ -~]/g,' ').trim()
+}

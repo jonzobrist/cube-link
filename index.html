@@ -8,10 +8,20 @@ button,input,select{width:100%;font:inherit;border:0;border-radius:13px;padding:
 button{background:#bbff68;color:#111c0a;font-weight:650}button:disabled,fieldset:disabled{opacity:.52}
 input[type=range]{accent-color:#62d7ff;padding:4px 0}p{color:#adc0d7;line-height:1.45;margin:10px 0}
 output{float:right}#symbol{float:right;font-size:60px;color:#62d7ff}label{display:block;margin-top:10px}
-button[aria-pressed=true]{background:#ffab92}</style></head><body>
+button[aria-pressed=true]{background:#ffab92}button,select{min-height:56px}
+:focus-visible{outline:3px solid #62d7ff;outline-offset:3px}
+#toggle{min-height:72px;font-size:1.25rem}
+textarea{background:#0b1019;color:#fff;width:100%;padding:12px;font:inherit;border:1px solid #62d7ff;border-radius:10px;min-height:112px}
+#delivery:empty,#transcript:empty{display:none}
+#transcript{overflow-wrap:anywhere}
+body.connected #connection{display:none}
+body.connected #status{color:#bbff68}
+#disconnect{background:#29394f;color:white}
+summary{padding:16px 0;cursor:pointer}
+</style></head><body>
 <div id="symbol" aria-hidden="true">❖</div><small>ESP32 • C6</small><h1>Cube Link STT</h1>
 <p id="status" role="status">Ready to pair</p>
-<section>
+<section id="connection">
 <label>Connection<select id="transport"><option>Bluetooth LE</option><option>Wi-Fi</option></select></label>
 <p id="help"></p>
 <button id="scan">Scan cube with camera</button>
@@ -22,13 +32,24 @@ button[aria-pressed=true]{background:#ffab92}</style></head><body>
 <small>OUTPUT</small>
 <select aria-label="Output" id="output"><option value="computer">Computer keyboard · USB</option><option value="android">Android keyboard</option><option value="visual">Animation only</option></select>
 <p id="route"></p>
+<small id="model" hidden>Parakeet 110M · English · Offline</small>
 <div id="live"><button id="toggle" disabled aria-pressed="false">Turn on microphone</button>
 <button id="send" disabled style="background:#62d7ff">Send ↵</button>
 <button id="clear" style="background:#29394f;color:white">Clear unsent text</button>
 <p id="delivery" role="status"></p>
 <meter id="meter" min="0" max="15" value="0" style="width:100%" aria-label="Microphone level"></meter>
-<p id="transcript" aria-live="polite"></p></div></section>
-<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then tap Dictate. Tap Stop and type to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Conformer CTC Small, converted to int8 by SPE Labs, CC BY 4.0.</p></section>
+<p id="transcript" aria-live="polite"></p>
+<div id="reviewBox" hidden>
+<label>Draft for this computer<textarea id="draft" autocomplete="off" spellcheck="false"></textarea></label>
+<button id="typeDraft">Type draft without Enter</button>
+</div>
+<details id="speechSettings" hidden><summary>Speech and correction settings</summary>
+<label>Pause before typing<select id="pause"><option value="480">Short · 0.48 seconds</option><option value="960">Medium · 0.96 seconds</option><option value="1600">Long · 1.6 seconds</option></select></label>
+<label>Text delivery<select id="review"><option value="auto">Type after each pause</option><option value="review">Review before typing</option></select></label>
+</details>
+</div></section>
+<button id="disconnect" hidden>Disconnect cube</button>
+<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then tap Dictate. Tap Stop and type to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Parakeet TDT-CTC 110M, converted to int8 by SPE Labs, CC BY 4.0.</p></section>
 <fieldset id="panel" disabled>
 <small>ANIMATION</small>
 <label>Rotation <output id="rpm">100%</output><input type="range" id="speed" max="200" value="100"></label>

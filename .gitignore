@@ -8,3 +8,5 @@ android/app/src/main/assets/tstt-license.txt
 android/app/src/main/jniLibs/
 android/app/src/main/assets/model-notice.txt
 __pycache__/
+android/app/src/androidTest/assets/dictation.pcm
+android/app/src/main/assets/parakeet.tstt

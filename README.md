@@ -38,7 +38,11 @@ bash desktop/install.sh /dev/serial/by-id/YOUR_BOARD
 
 The installer enables a user service that opens only that device. Stop it before flashing, using the older browser USB mirror or lending the board to someone else. Use `systemctl --user stop cube-link-stt` to stop it and `systemctl --user start cube-link-stt` to resume. To disable automatic startup use `systemctl --user disable --now cube-link-stt`.
 
-Select **Computer keyboard · USB** in the foreground Android app and focus a blank document on the computer. Tap **Turn on microphone** and speak. A pause of about 0.48 seconds ends a phrase. Long phrases split at 7 seconds. The phone sends the final English text through the board. The receiver types printable ASCII into the currently focused window, including a trailing space. Only a tap on Send requests Enter. Keep the intended field focused until the last phrase arrives. Avoid terminals and password fields. The computer cannot detect which field you intended.
+Select **Computer keyboard · USB** in the foreground Android app and focus a blank document on the computer. Tap **Turn on microphone** and speak. By default, a pause of about 0.48 seconds ends a phrase. Long phrases split at 7 seconds. The phone sends the final English text through the board. The receiver types printable ASCII into the currently focused window, including a trailing space. Only a tap on Send requests Enter. Keep the intended field focused until the last phrase arrives. Avoid terminals and password fields. The computer cannot detect which field you intended.
+
+## Speech and correction settings
+
+In Computer keyboard mode, open **Speech and correction settings** before starting the mic. Select a pause of 0.48, 0.96 or 1.6 seconds. Choose **Review before typing** to collect a draft locally. Turn off the microphone to edit it, then tap **Type draft without Enter**. Send is disabled while reviewing an unfinished draft. Clear removes the draft. Disconnecting or backgrounding the controller also clears the draft. The app remembers your pause and review preferences on the phone.
 
 ## Send and clear
 
@@ -50,7 +54,11 @@ Use Cube Link STT on an arm64 Android phone. Choose Android keyboard under Outpu
 
 Tap Enable keyboard, grant microphone access and enable Cube Link STT in Android's keyboard settings. Choose Cube Link STT with the keyboard picker in a text field. Tap Dictate, speak English, then tap Stop and type. Partial text appears as composing text and the final result replaces it. Recording stops after 20 seconds or on leaving the editor. Switch back with Keyboard. Password fields disable dictation.
 
-The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Conformer CTC Small](https://huggingface.co/nvidia/stt_en_conformer_ctc_small), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. The display receives seven quantized frequency levels. Computer mode also sends transcripts. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. The unpaired display plays a prerecorded envelope. A paired display defaults to quiet rotation.
+Both Android input modes use one bundled 116.5 MB int8 model. On first use the app extracts it into private storage for memory mapping. The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. The display receives seven quantized frequency levels. Computer mode also sends transcripts. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. The unpaired display plays a prerecorded envelope. A paired display defaults to quiet rotation.
+
+## Testing offline speech
+
+After an Android build, run `bash android/test-voice.sh` with the same SDK/NDK environment, ffmpeg, a test device and a matching signing key. This restarts the app and runs a synthetic seven-second sample through the native decoder six times. The first pass includes initialization. Subsequent passes measure decoding only, excluding capture, silence detection, transmission and typing. This test checks the speech pipeline, not general accuracy.
 
 ## Pairing model
 

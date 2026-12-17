@@ -43,3 +43,6 @@ for(const length of [1,3,16,17,80,160]) {
 }
 assert.throws(()=>textBlock(key,nonce,'x'.repeat(161),true,true))
 assert.throws(()=>textBlock(key,nonce,'\n',true,true))
+import {printable} from './protocol.js'
+assert.equal(printable('“She’s here”—café.\n'),'"She\'s here"-cafe.')
+assert.equal(printable('hello\nworld'),'hello world')

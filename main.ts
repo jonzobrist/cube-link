@@ -3,7 +3,7 @@ import { BleClient } from '@capacitor-community/bluetooth-le'
 import {SecureStoragePlugin as store} from 'capacitor-secure-storage-plugin'
 import {bytesToHex,hexToBytes} from '@noble/hashes/utils'
 import {scan} from './camera'
-import { packet, sign, spectrum, textFrame, textBlock } from './protocol.js'
+import { packet, sign, spectrum, textFrame, textBlock, printable } from './protocol.js'
 
 const service = '2bdc5040-0698-4264-a0dc-1114db55cb12'
 const characteristic = '2bdc5041-0698-4264-a0dc-1114db55cb12'
@@ -29,7 +29,7 @@ help()
 const android=Capacitor.getPlatform()==='android'
 const setup=registerPlugin<{
   enable():Promise<void>,choose():Promise<void>,
-  start(opts:{dictate:boolean}):Promise<void>, stop(opts:{discard:boolean}):Promise<void>,
+  start(opts:{dictate:boolean,pauseMs:number}):Promise<void>, stop(opts:{discard:boolean}):Promise<void>,
   addListener(name:string,cb:(event:any)=>void):Promise<unknown>
 }>('KeyboardSetup')
 const output=el('output') as HTMLSelectElement
@@ -40,11 +40,48 @@ const phrases:string[]=[]
 let generation=0, starting=false
 let sendRequested=false, draining=false, capacity=160
 const send=el('send') as HTMLButtonElement
+const pause=el('pause') as HTMLSelectElement
+const review=el('review') as HTMLSelectElement
+const draft=el('draft') as HTMLTextAreaElement
+const typeDraft=el('typeDraft') as HTMLButtonElement
+const reviewing=()=>android && output.value==='computer' && review.value==='review'
+for(const field of [pause,review]) {
+  const saved=localStorage.getItem('cube-'+field.id)
+  if(saved && Array.from(field.options).some(o=>o.value===saved)) field.value=saved
+  field.onchange=()=>{
+    localStorage.setItem('cube-'+field.id,field.value)
+    syncButtons()
+  }
+}
+function enqueue(text:string) {
+  for(const part of (text+' ').match(/.{1,480}/g) ?? []) phrases.push(part)
+}
+draft.oninput=syncButtons
+typeDraft.onclick=()=>{
+  const text=printable(draft.value)
+  if(!text || !active || live || draining || phrases.length) return
+  enqueue(text)
+  el('transcript').textContent=text
+  draft.value=''
+  syncButtons()
+}
 function syncButtons() {
+  document.body.classList.toggle('connected',active)
+  el('disconnect').hidden=!active
+  el('model').hidden=!android
+  el('speechSettings').hidden=!android || output.value!=='computer'
+  el('reviewBox').hidden=!reviewing()
+  const locked=starting || live || draining || sendRequested || !!phrases.length
+  pause.disabled=locked
+  review.disabled=locked || !!draft.value
+  draft.readOnly=locked
+  typeDraft.disabled=!active || locked || !printable(draft.value)
+  if(reviewing()) el('route').textContent='Dictate, stop the microphone, then check your draft before typing.'
+  else if(output.value==='computer') el('route').textContent='Focus the USB computer’s text field. Speech types after a pause.'
   send.hidden=!android || output.value!=='computer'
-  send.disabled=starting || !active || sendRequested || draining
+  send.disabled=(reviewing() && (live || !!draft.value || !!phrases.length)) || starting || !active || sendRequested || draining
   toggle.disabled=starting || !active || sendRequested || draining
-  output.disabled=live || draining || sendRequested || !!phrases.length
+  output.disabled=locked || !!draft.value
 }
 async function finishCapture() {
   draining=android
@@ -81,6 +118,7 @@ function stopMic() {
 }
 el('clear').onclick=()=>{
   stopMic()
+  draft.value=''
   el('transcript').textContent=''
   el('delivery').textContent='Cleared. Text already sent stays on the computer.'
   el('status').textContent='Microphone off'
@@ -112,10 +150,16 @@ if(android) {
     if((!live && !draining) || !active || document.hidden || output.value!=='computer') return
     if(error) {sendRequested=false;el('status').textContent=error;syncButtons();return}
     if(!text) return
-    const line=text.replace(/[^ -~]/g,' ').trim()
+    const line=printable(text)
     if(!line) return
+    if(reviewing()) {
+      draft.value=(draft.value+' '+line).trim()
+      el('delivery').textContent='Draft updated. Stop listening to edit or type.'
+      syncButtons()
+      return
+    }
     el('transcript').textContent=line
-    for(const part of (line+' ').match(/.{1,480}/g) ?? []) phrases.push(part)
+    enqueue(line)
     if(phrases.length>=12 && live) {
       void finishCapture()
       el('status').textContent='Paused while queued phrases finish.'
@@ -137,7 +181,7 @@ toggle.onclick=async()=>{
       el('status').textContent='Microphone off'
       return
     }
-    if(android) await setup.start({dictate:output.value==='computer'})
+    if(android) await setup.start({dictate:output.value==='computer',pauseMs:Number(pause.value)})
     else {
       context=new AudioContext()
       await context.resume()
@@ -284,10 +328,14 @@ async function closeLink(reason:string) {
   device = ''
   if (id) await BleClient.disconnect(id).catch(()=>{})
   transport.disabled = scanButton.disabled = false
+  draft.value=''
+  el('transcript').textContent=''
+  syncButtons()
   refresh()
   connect.textContent = 'Connect'
   el('status').textContent = reason
 }
+el('disconnect').onclick=()=>connect.click()
 connect.onclick = async () => {
   connect.disabled = true
   try {
@@ -308,6 +356,7 @@ connect.onclick = async () => {
     await authenticate()
     active = true
     syncButtons()
+    window.scrollTo(0,0)
     panel.disabled = false
     connect.textContent = 'Disconnect'
     el('status').textContent = 'Connected via '+transport.value
