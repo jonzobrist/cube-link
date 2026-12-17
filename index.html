@@ -10,7 +10,7 @@ input[type=range]{accent-color:#62d7ff;padding:4px 0}p{color:#adc0d7;line-height
 output{float:right}#symbol{float:right;font-size:60px;color:#62d7ff}label{display:block;margin-top:10px}
 button[aria-pressed=true]{background:#ffab92}button,select{min-height:56px}
 :focus-visible{outline:3px solid #62d7ff;outline-offset:3px}
-#toggle{min-height:72px;font-size:1.25rem}
+#toggle{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-height:84px;font-size:1.25rem}
 textarea{background:#0b1019;color:#fff;width:100%;padding:12px;font:inherit;border:1px solid #62d7ff;border-radius:10px;min-height:112px}
 #delivery:empty,#transcript:empty{display:none}
 #transcript{overflow-wrap:anywhere}
@@ -33,9 +33,10 @@ summary{padding:16px 0;cursor:pointer}
 <select aria-label="Output" id="output"><option value="computer">Computer keyboard · USB</option><option value="android">Android keyboard</option><option value="visual">Animation only</option></select>
 <p id="route"></p>
 <small id="model" hidden>Parakeet 110M · English · Offline</small>
-<div id="live"><button id="toggle" disabled aria-pressed="false">Turn on microphone</button>
-<button id="send" disabled style="background:#62d7ff">Send ↵</button>
+<div id="live"><button id="toggle" disabled aria-pressed="false">Hold to talk</button>
+<button id="send" disabled style="background:#62d7ff;font-size:1.15rem" aria-label="Full send! Press Enter on the computer"><span aria-hidden="true">🏴‍☠️</span> Full send!</button>
 <button id="clear" style="background:#29394f;color:white">Clear unsent text</button>
+<label>Microphone control<select id="talkMode"><option value="hold">Hold to talk</option><option value="tap">Tap to start and stop</option></select></label>
 <p id="delivery" role="status"></p>
 <meter id="meter" min="0" max="15" value="0" style="width:100%" aria-label="Microphone level"></meter>
 <p id="transcript" aria-live="polite"></p>
@@ -49,7 +50,7 @@ summary{padding:16px 0;cursor:pointer}
 </details>
 </div></section>
 <button id="disconnect" hidden>Disconnect cube</button>
-<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then tap Dictate. Tap Stop and type to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Parakeet TDT-CTC 110M, converted to int8 by SPE Labs, CC BY 4.0.</p></section>
+<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then hold the talk button and release to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Parakeet TDT-CTC 110M, converted to int8 by SPE Labs, CC BY 4.0.</p></section>
 <fieldset id="panel" disabled>
 <small>ANIMATION</small>
 <label>Rotation <output id="rpm">100%</output><input type="range" id="speed" max="200" value="100"></label>

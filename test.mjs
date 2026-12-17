@@ -46,3 +46,36 @@ assert.throws(()=>textBlock(key,nonce,'\n',true,true))
 import {printable} from './protocol.js'
 assert.equal(printable('“She’s here”—café.\n'),'"She\'s here"-cafe.')
 assert.equal(printable('hello\nworld'),'hello world')
+import {bindTalk} from './hold.js'
+const button=Object.assign(new EventTarget(),{disabled:false,setPointerCapture(){}})
+const host=new EventTarget()
+const events=[]
+let hold=true, signal
+bindTalk(button,host,()=>hold,s=>{signal=s;events.push('start')},()=>events.push('end'),()=>events.push('tap'))
+function pressEvent(name,props={}) {
+  button.dispatchEvent(Object.assign(new Event(name,{cancelable:true}),{pointerId:1,isPrimary:true,button:0,...props}))
+}
+pressEvent('pointerdown')
+assert.equal(signal.aborted,false)
+pressEvent('pointerup',{pointerId:2})
+assert.equal(signal.aborted,false)
+pressEvent('pointerup')
+assert.equal(signal.aborted,true)
+pressEvent('lostpointercapture')
+pressEvent('click')
+assert.deepEqual(events,['start','end'])
+for(const event of ['pointercancel','lostpointercapture','blur']) {
+  pressEvent('pointerdown')
+  if(event==='blur') host.dispatchEvent(new Event('blur'))
+  else pressEvent(event)
+  assert.equal(signal.aborted,true)
+}
+pressEvent('keydown',{key:' '})
+pressEvent('keydown',{key:' ',repeat:true})
+pressEvent('keyup',{key:' '})
+assert.deepEqual(events,Array(5).fill(['start','end']).flat())
+hold=false
+pressEvent('pointerdown')
+pressEvent('pointerup')
+pressEvent('click')
+assert.equal(events.at(-1),'tap')

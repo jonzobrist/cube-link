@@ -8,7 +8,7 @@ Dictate from an Android phone through an ESP32-C6-LCD-1.47 into Windows, macOS o
 2. Open **Cube Link STT**. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
 3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. For Wi-Fi, join the displayed Cube network using the Wi-Fi password shown on the LCD, stay connected without internet, select Wi-Fi and connect. The Wi-Fi password changes on each reboot.
 4. Hold BOOT on the running board for five seconds and release to forget the phone and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
-5. Set rotation from stationary to double speed and adjust voxel intensity. Use Turn on microphone for audio-reactive movement. Reset animation resets both sliders.
+5. Set rotation from stationary to double speed and adjust voxel intensity. Hold the microphone button for audio-reactive movement. Reset animation resets both sliders.
 
 ## Computer keyboard
 
@@ -22,7 +22,7 @@ Download the matching receiver from [Releases](https://github.com/jonzobrist/cub
 2. **Windows 10/11** — open the Windows EXE. It uses .NET Framework 4.x. Use a regular, non-elevated app such as Notepad for the first test.
 3. **Mac** — unzip the download and move Cube Link STT into Applications. Open it and allow Accessibility access when prompted. Start typing again after granting access. The build targets macOS 12 or newer on Intel and Apple silicon.
 4. Select the display port and click **Start typing**. If several displays are connected, unplug the others and refresh. Keep the receiver running.
-5. Click in a blank document. On the paired Android phone select **Computer keyboard · USB** and tap **Turn on microphone**. Speak English and pause briefly. Keep the phone app in the foreground.
+5. Click in a blank document. On the paired Android phone select **Computer keyboard · USB** and press and hold **Hold to talk**. Speak English and release to finish. Keep the phone app in the foreground.
 6. Turn off the phone microphone, wait for the final phrase, then click **Stop typing** before changing tasks. No transcript is saved by the receivers. Avoid password fields and terminals. Input goes to the active window and the receiver cannot identify the intended text field.
 
 Rebuild locally with `desktop/windows/build.ps1` on Windows or `bash desktop/macos/build.sh` on a Mac with Xcode command line tools. Both build scripts run the receiver parser tests.
@@ -38,21 +38,25 @@ bash desktop/install.sh /dev/serial/by-id/YOUR_BOARD
 
 The installer enables a user service that opens only that device. Stop it before flashing, using the older browser USB mirror or lending the board to someone else. Use `systemctl --user stop cube-link-stt` to stop it and `systemctl --user start cube-link-stt` to resume. To disable automatic startup use `systemctl --user disable --now cube-link-stt`.
 
-Select **Computer keyboard · USB** in the foreground Android app and focus a blank document on the computer. Tap **Turn on microphone** and speak. By default, a pause of about 0.48 seconds ends a phrase. Long phrases split at 7 seconds. The phone sends the final English text through the board. The receiver types printable ASCII into the currently focused window, including a trailing space. Only a tap on Send requests Enter. Keep the intended field focused until the last phrase arrives. Avoid terminals and password fields. The computer cannot detect which field you intended.
+Select **Computer keyboard · USB** in the foreground Android app and focus a blank document on the computer. Hold **Hold to talk** while speaking and release to finish. By default, a pause of about 0.48 seconds ends a phrase. Long phrases split at 7 seconds. The phone sends the final English text through the board. The receiver types printable ASCII into the currently focused window, including a trailing space. Only a tap on **Full send!** requests Enter. Keep the intended field focused until the last phrase arrives. Avoid terminals and password fields. The computer cannot detect which field you intended.
+
+## Microphone control
+
+Hold to talk is the default. Release to finish the phrase without pressing Enter. On the controller, Space or Enter held on the focused talk button also works. Choose **Tap to start and stop** for hands-free sessions or switch access. The Android keyboard has its own mode switch. These preferences are saved independently.
 
 ## Speech and correction settings
 
-In Computer keyboard mode, open **Speech and correction settings** before starting the mic. Select a pause of 0.48, 0.96 or 1.6 seconds. Choose **Review before typing** to collect a draft locally. Turn off the microphone to edit it, then tap **Type draft without Enter**. Send is disabled while reviewing an unfinished draft. Clear removes the draft. Disconnecting or backgrounding the controller also clears the draft. The app remembers your pause and review preferences on the phone.
+In Computer keyboard mode, open **Speech and correction settings** before starting the mic. Select a pause of 0.48, 0.96 or 1.6 seconds. Choose **Review before typing** to collect a draft locally. Turn off the microphone to edit it, then tap **Type draft without Enter**. **Full send!** is disabled while reviewing an unfinished draft. Clear removes the draft. Disconnecting or backgrounding the controller also clears the draft. The app remembers your pause and review preferences on the phone.
 
-## Send and clear
+## Full send and clear
 
-In Computer keyboard mode, **Send ↵** ends capture, waits for the last transcription and queued text, then requests one Return keystroke. It can submit a form or a chat. Confirm the intended window is focused before tapping. Speaking “enter” is ordinary dictation. **Clear unsent text** stops capture and discards pending text and the phone preview. It cannot retract a phrase or Enter already in transit. Use the 3.1 receiver on the computer for Send.
+In Computer keyboard mode, **🏴‍☠️ Full send!** ends capture, waits for the last transcription and queued text, then requests one Return keystroke. It can submit a form or a chat. Confirm the intended window is focused before tapping. Speaking “enter” is ordinary dictation. **Clear unsent text** stops capture and discards pending text and the phone preview. It cannot retract a phrase or Enter already in transit. Use the 3.1 receiver on the computer for **Full send!**.
 
 ## Android keyboard
 
 Use Cube Link STT on an arm64 Android phone. Choose Android keyboard under Output. Connect via Bluetooth once so the keyboard can find the display. Keyboard dictation also works without a cube. The controller releases Bluetooth when backgrounded.
 
-Tap Enable keyboard, grant microphone access and enable Cube Link STT in Android's keyboard settings. Choose Cube Link STT with the keyboard picker in a text field. Tap Dictate, speak English, then tap Stop and type. Partial text appears as composing text and the final result replaces it. Recording stops after 20 seconds or on leaving the editor. Switch back with Keyboard. Password fields disable dictation.
+Tap Enable keyboard, grant microphone access and enable Cube Link STT in Android's keyboard settings. Choose Cube Link STT with the keyboard picker in a text field. Hold the talk button, speak English, then release to type. Partial text appears as composing text and the final result replaces it. Recording stops after 20 seconds or on leaving the editor. Switch back with Keyboard. Password fields disable dictation.
 
 Both Android input modes use one bundled 116.5 MB int8 model. On first use the app extracts it into private storage for memory mapping. The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. The display receives seven quantized frequency levels. Computer mode also sends transcripts. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. The unpaired display plays a prerecorded envelope. A paired display defaults to quiet rotation.
 

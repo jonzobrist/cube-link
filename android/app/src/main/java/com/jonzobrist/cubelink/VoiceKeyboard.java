@@ -17,6 +17,16 @@ public class VoiceKeyboard extends InputMethodService {
     private static final ExecutorService decoder = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Button talk;
+    private boolean hold;
+    private int pointer=MotionEvent.INVALID_POINTER_ID;
+
+    private String readyLabel() { return hold ? "Hold to talk" : "Tap to dictate"; }
+    private void releaseVoice() {
+        if(!listening) return;
+        listening=false;
+        talk.setEnabled(false);
+        status.setText("Transcribing…");
+    }
     private TextView status;
     private volatile int generation;
     private volatile boolean listening;
@@ -45,13 +55,34 @@ public class VoiceKeyboard extends InputMethodService {
         status.setGravity(Gravity.CENTER);
         status.setTextSize(17);
         panel.addView(status);
-        talk=button("Dictate",v->{
-            if(listening) {
-                listening=false;
-                talk.setEnabled(false);
-                status.setText("Transcribing…");
-            } else startVoice();
+        var prefs=getSharedPreferences("keyboard",MODE_PRIVATE);
+        hold=prefs.getBoolean("hold",true);
+        talk=button(readyLabel(),v->{
+            if(listening) releaseVoice();
+            else if(!hold) startVoice();
+            else status.setText("Choose tap mode for single-tap control");
         });
+        talk.setOnTouchListener((v,e)->{
+            if(!hold) return false;
+            int action=e.getActionMasked();
+            if(action==MotionEvent.ACTION_DOWN && v.isEnabled() && !listening) {
+                pointer=e.getPointerId(0);
+                startVoice();
+            } else if(action==MotionEvent.ACTION_CANCEL || action==MotionEvent.ACTION_UP ||
+                    (action==MotionEvent.ACTION_POINTER_UP && e.getPointerId(e.getActionIndex())==pointer)) {
+                pointer=MotionEvent.INVALID_POINTER_ID;
+                releaseVoice();
+            }
+            return true;
+        });
+        Button mode=button(hold?"Use tap mode":"Use hold mode",v->{
+            if(listening || !talk.isEnabled()) return;
+            hold=!hold;
+            prefs.edit().putBoolean("hold",hold).apply();
+            talk.setText(readyLabel());
+            ((Button)v).setText(hold?"Use tap mode":"Use hold mode");
+        });
+        panel.addView(mode);
         panel.addView(talk);
         LinearLayout row=new LinearLayout(this);
         row.addView(button("Keyboard",v->getSystemService(InputMethodManager.class).showInputMethodPicker()));
@@ -65,6 +96,7 @@ public class VoiceKeyboard extends InputMethodService {
             row.getChildAt(i).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         }
         row.getChildAt(2).setContentDescription("Backspace");
+        row.getChildAt(3).setTag("enter");
         row.getChildAt(3).setContentDescription("Enter or editor action");
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         panel.addView(row);
@@ -80,12 +112,18 @@ public class VoiceKeyboard extends InputMethodService {
             variant==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
             ((info.inputType & InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_NUMBER &&
              variant==InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        Button enter=(Button)((LinearLayout)talk.getParent()).findViewWithTag("enter");
+        boolean submit=(info.imeOptions & EditorInfo.IME_MASK_ACTION)==EditorInfo.IME_ACTION_SEND &&
+            (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0;
+        enter.setText(submit?"🏴‍☠️ Full send!":"↵");
+        enter.setContentDescription(submit?"Full send!":"Enter or editor action");
         talk.setEnabled(!password);
-        talk.setText("Dictate");
+        talk.setText(readyLabel());
         status.setText(password?"Password field • use another keyboard":"Parakeet 110M • offline");
     }
 
     private void cancel() {
+        pointer=MotionEvent.INVALID_POINTER_ID;
         generation++;
         listening=false;
         if(cube!=null) cube.close();
@@ -105,7 +143,7 @@ public class VoiceKeyboard extends InputMethodService {
         }
         int id=++generation;
         listening=true;
-        talk.setText("Stop and type");
+        talk.setText(hold?"Release to finish":"Stop and type");
         status.setText("Listening…");
         cube=new CubeStream(this);
         CubeStream link=cube;
@@ -173,7 +211,7 @@ public class VoiceKeyboard extends InputMethodService {
                     if(ic==null) {cancel();return;}
                     if(done) {
                         if(!text.isEmpty() || composing) ic.commitText(text.isEmpty()?"":text.trim()+" ",1);
-                        finish(text.isEmpty()?"No speech detected":"Inserted • tap to continue");
+                        finish(text.isEmpty()?"No speech detected":"Inserted");
                     } else if(!text.isEmpty()) {
                         composing=ic.setComposingText(text.trim(),1);
                     }
@@ -186,7 +224,7 @@ public class VoiceKeyboard extends InputMethodService {
     private void finish(String message) {
         cancel();
         talk.setEnabled(true);
-        talk.setText("Dictate");
+        talk.setText(readyLabel());
         status.setText(message);
     }
 }

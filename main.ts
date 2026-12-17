@@ -1,3 +1,4 @@
+import {bindTalk} from './hold.js'
 import { CapacitorHttp, Capacitor, registerPlugin } from '@capacitor/core'
 import { BleClient } from '@capacitor-community/bluetooth-le'
 import {SecureStoragePlugin as store} from 'capacitor-secure-storage-plugin'
@@ -45,7 +46,9 @@ const review=el('review') as HTMLSelectElement
 const draft=el('draft') as HTMLTextAreaElement
 const typeDraft=el('typeDraft') as HTMLButtonElement
 const reviewing=()=>android && output.value==='computer' && review.value==='review'
-for(const field of [pause,review]) {
+const talkMode=el('talkMode') as HTMLSelectElement
+const hold=()=>talkMode.value==='hold'
+for(const field of [pause,review,talkMode]) {
   const saved=localStorage.getItem('cube-'+field.id)
   if(saved && Array.from(field.options).some(o=>o.value===saved)) field.value=saved
   field.onchange=()=>{
@@ -80,7 +83,11 @@ function syncButtons() {
   else if(output.value==='computer') el('route').textContent='Focus the USB computer’s text field. Speech types after a pause.'
   send.hidden=!android || output.value!=='computer'
   send.disabled=(reviewing() && (live || !!draft.value || !!phrases.length)) || starting || !active || sendRequested || draining
-  toggle.disabled=starting || !active || sendRequested || draining
+  talkMode.disabled=locked
+  toggle.disabled=(!hold() && starting) || !active || sendRequested || draining
+  const label=draining?'Finishing…':live?(hold()?'Release to finish':'Turn off microphone'):
+    starting?'Opening microphone…':hold()?'Hold to talk':'Turn on microphone'
+  if(toggle.textContent!==label) toggle.textContent=label
   output.disabled=locked || !!draft.value
 }
 async function finishCapture() {
@@ -98,7 +105,6 @@ send.onclick=async()=>{
 }
 function resetAudio() {
   live=false
-  toggle.textContent='Turn on microphone'
   toggle.setAttribute('aria-pressed','false')
   output.disabled=false
   meter.value=0
@@ -154,7 +160,7 @@ if(android) {
     if(!line) return
     if(reviewing()) {
       draft.value=(draft.value+' '+line).trim()
-      el('delivery').textContent='Draft updated. Stop listening to edit or type.'
+      el('delivery').textContent='Draft updated.'
       syncButtons()
       return
     }
@@ -170,7 +176,8 @@ if(android) {
   output.hidden=true
 }
 showOutput()
-toggle.onclick=async()=>{
+async function changeMic(press?:AbortSignal) {
+  if(starting || draining || sendRequested) return
   if(!active) {el('status').textContent='Connect your cube first.';return}
   const run=generation
   starting=true
@@ -192,9 +199,13 @@ toggle.onclick=async()=>{
       context.createMediaStreamSource(mic).connect(analyser)
     }
     if(run!==generation || !active || document.hidden) {stopMic();return}
+    if(press?.aborted) {
+      await finishCapture()
+      el('status').textContent='Microphone off'
+      return
+    }
     live=true
     output.disabled=true
-    toggle.textContent='Turn off microphone'
     toggle.setAttribute('aria-pressed','true')
     el('status').textContent='Listening • '+output.selectedOptions[0].textContent
     dirty=true
@@ -203,6 +214,8 @@ toggle.onclick=async()=>{
     el('status').textContent=e instanceof Error?e.message:'Check microphone access'
   } finally {starting=false;syncButtons()}
 }
+bindTalk(toggle,window,hold,(signal:AbortSignal)=>void changeMic(signal),
+  ()=>{if(live && !starting) void changeMic()},()=>void changeMic())
 function change() {
   el('rpm').textContent=speed.value+'%'
   el('percent').textContent=light.value+'%'
