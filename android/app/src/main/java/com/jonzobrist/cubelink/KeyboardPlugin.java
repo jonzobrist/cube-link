@@ -68,7 +68,7 @@ public class KeyboardPlugin extends Plugin {
             if(in.getRecordingState()!=android.media.AudioRecord.RECORDSTATE_RECORDING) throw new IllegalStateException();
             started=true;
             call.resolve();
-            short[] audio=new short[16000*15];
+            short[] audio=new short[16000*7];
             int count=0,quiet=0,spoken=0;
             double floor=45;
             while(id==session && capture) {
@@ -90,7 +90,7 @@ public class KeyboardPlugin extends Plugin {
                     System.arraycopy(audio,count-keep,audio,0,keep);
                     count=keep;
                 }
-                if(count==audio.length || (spoken>0 && quiet>=11200)) {
+                if(count==audio.length || (spoken>0 && quiet>=7680)) {
                     if(dictate && spoken>=2560) phrase(id,audio,count);
                     count=quiet=spoken=0;
                 }
@@ -101,6 +101,10 @@ public class KeyboardPlugin extends Plugin {
             else if(id==session) notifyListeners("failed",new JSObject());
         } finally {
             if(in!=null) in.release();
+            // All earlier phrase callbacks must precede a manual Enter.
+            if(started && id==session) speech.execute(()->{
+                if(id==session) notifyListeners("drained",new JSObject());
+            });
         }
     }
 }

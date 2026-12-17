@@ -3,7 +3,7 @@ import { BleClient } from '@capacitor-community/bluetooth-le'
 import {SecureStoragePlugin as store} from 'capacitor-secure-storage-plugin'
 import {bytesToHex,hexToBytes} from '@noble/hashes/utils'
 import {scan} from './camera'
-import { packet, sign, spectrum, textFrame } from './protocol.js'
+import { packet, sign, spectrum, textFrame, textBlock } from './protocol.js'
 
 const service = '2bdc5040-0698-4264-a0dc-1114db55cb12'
 const characteristic = '2bdc5041-0698-4264-a0dc-1114db55cb12'
@@ -37,7 +37,28 @@ const toggle=el('toggle') as HTMLButtonElement
 const meter=el('meter') as HTMLMeterElement
 let live=false, levels=Uint8Array.of(160,0,0,0)
 const phrases:string[]=[]
-let sending=false
+let generation=0, starting=false
+let sendRequested=false, draining=false, capacity=160
+const send=el('send') as HTMLButtonElement
+function syncButtons() {
+  send.hidden=!android || output.value!=='computer'
+  send.disabled=starting || !active || sendRequested || draining
+  toggle.disabled=starting || !active || sendRequested || draining
+  output.disabled=live || draining || sendRequested || !!phrases.length
+}
+async function finishCapture() {
+  draining=android
+  resetAudio()
+  syncButtons()
+  if(android) await setup.stop({discard:false})
+}
+send.onclick=async()=>{
+  if(!active || sendRequested || draining) return
+  sendRequested=true
+  syncButtons()
+  el('delivery').textContent='Finishing dictation…'
+  if(live) await finishCapture()
+}
 function resetAudio() {
   live=false
   toggle.textContent='Turn on microphone'
@@ -52,11 +73,21 @@ function resetAudio() {
   mic=context=analyser=undefined
 }
 function stopMic() {
+  generation++
   if(android) void setup.stop({discard:true})
+  draining=sendRequested=false
   phrases.length=0
   resetAudio()
 }
+el('clear').onclick=()=>{
+  stopMic()
+  el('transcript').textContent=''
+  el('delivery').textContent='Cleared. Text already sent stays on the computer.'
+  el('status').textContent='Microphone off'
+  syncButtons()
+}
 function showOutput() {
+  syncButtons()
   const keyboard=output.value==='android'
   el('keyboard').hidden=!keyboard
   el('live').hidden=keyboard
@@ -75,16 +106,20 @@ if(android) {
     for(let i=0;i<7;i++) max=Math.max(max,(packed>>>(4*i))&15)
     meter.value=max
   })
+  void setup.addListener('drained',()=>{draining=false;syncButtons()})
   void setup.addListener('failed',()=>{stopMic();el('status').textContent='Microphone interrupted'})
   void setup.addListener('phrase',({text,error})=>{
-    if(!active || document.hidden || output.value!=='computer') return
-    if(error) {el('status').textContent=error;return}
+    if((!live && !draining) || !active || document.hidden || output.value!=='computer') return
+    if(error) {sendRequested=false;el('status').textContent=error;syncButtons();return}
     if(!text) return
-    const line=text.replace(/[^ -~]/g,' ').trim().slice(0,479)
+    const line=text.replace(/[^ -~]/g,' ').trim()
     if(!line) return
     el('transcript').textContent=line
-    if(phrases.length<3) phrases.push(line+' ')
-    else {stopMic();el('status').textContent='Computer too slow. Stopped to prevent delayed typing.'}
+    for(const part of (line+' ').match(/.{1,480}/g) ?? []) phrases.push(part)
+    if(phrases.length>=12 && live) {
+      void finishCapture()
+      el('status').textContent='Paused while queued phrases finish.'
+    }
   })
 } else {
   output.value='visual'
@@ -93,11 +128,12 @@ if(android) {
 showOutput()
 toggle.onclick=async()=>{
   if(!active) {el('status').textContent='Connect your cube first.';return}
-  toggle.disabled=true
+  const run=generation
+  starting=true
+  syncButtons()
   try {
     if(live) {
-      if(android) await setup.stop({discard:false})
-      resetAudio()
+      await finishCapture()
       el('status').textContent='Microphone off'
       return
     }
@@ -111,7 +147,7 @@ toggle.onclick=async()=>{
       analyser.smoothingTimeConstant=.55
       context.createMediaStreamSource(mic).connect(analyser)
     }
-    if(!active || document.hidden) {stopMic();return}
+    if(run!==generation || !active || document.hidden) {stopMic();return}
     live=true
     output.disabled=true
     toggle.textContent='Turn off microphone'
@@ -121,7 +157,7 @@ toggle.onclick=async()=>{
   } catch(e) {
     stopMic()
     el('status').textContent=e instanceof Error?e.message:'Check microphone access'
-  } finally {toggle.disabled=false}
+  } finally {starting=false;syncButtons()}
 }
 function change() {
   el('rpm').textContent=speed.value+'%'
@@ -242,7 +278,7 @@ async function write() {
 async function closeLink(reason:string) {
   active = false
   stopMic()
-  toggle.disabled=true
+  syncButtons()
   panel.disabled = true
   const id = device
   device = ''
@@ -267,9 +303,11 @@ connect.onclick = async () => {
       device = await locate((candidate ?? owner)!.name)
       await BleClient.connect(device,id=>{if(device===id) void closeLink('Bluetooth disconnected')})
     }
+    capacity=device ? Math.max(1,Math.min(160,(await BleClient.getMtu(device).catch(()=>23))-20)) : 160
+    if(android && device) await BleClient.requestConnectionPriority(device,1).catch(()=>{})
     await authenticate()
     active = true
-    toggle.disabled=false
+    syncButtons()
     panel.disabled = false
     connect.textContent = 'Disconnect'
     el('status').textContent = 'Connected via '+transport.value
@@ -284,32 +322,60 @@ document.addEventListener('visibilitychange',()=>{
   }
 })
 async function sendLine(line:string) {
-  sending=true
+  const run=generation
   const current=owner!
-  try {
-    for(let i=-3;i<line.length+3;i+=3) {
-      if(!active || document.hidden || current!==owner) return
-      const n=await nonce()
-      const body=i<0?Uint8Array.of(176,0,0,0):i>=line.length?Uint8Array.of(180,0,0,0):
-        textFrame(current.key,n,line.slice(i,i+3))
-      await exchange(sign(current.key,n,body))
+  let n=await nonce()
+  const modern=n[1]===67 && n[2]===76 && n[3]===52
+  let lastLevel=Date.now()
+  async function frame(body:Uint8Array,more:boolean) {
+    if(run!==generation || !active || document.hidden || current!==owner) throw Error('Disconnected')
+    await exchange(sign(current.key,n,body))
+    if(!more) return
+    if(live && Date.now()-lastLevel>=100) {
+      await write()
+      lastLevel=Date.now()
     }
-    el('status').textContent=live?'Listening • phrase sent over USB':'Microphone off • phrase sent'
-  } finally {sending=false}
+    n=await nonce()
+  }
+  if(modern) {
+    for(let i=0;i<line.length;i+=capacity) {
+      const end=Math.min(line.length,i+capacity)
+      await frame(textBlock(current.key,n,line.slice(i,end),i===0,end===line.length),end<line.length)
+    }
+  } else {
+    await frame(Uint8Array.of(176,0,0,0),true)
+    for(let i=0;i<line.length;i+=3) await frame(textFrame(current.key,n,line.slice(i,i+3)),true)
+    await frame(Uint8Array.of(180,0,0,0),false)
+  }
 }
 let last=0
 setInterval(async()=>{
-  if(!active || busy || (!phrases.length && !dirty && !live && Date.now()-last<4000)) return
+  const enter=sendRequested && !draining && !phrases.length
+  if(!active || busy || (!enter && !phrases.length && !dirty && !live && Date.now()-last<4000)) return
   busy=true
   last=Date.now()
-  const phrase=phrases.shift()
+  const run=generation
+  const phrase=phrases[0]
   try {
-    if(phrase) await sendLine(phrase)
-    else { await write();dirty=false }
+    if(phrase) {
+      await sendLine(phrase)
+      if(run!==generation) return
+      phrases.shift()
+      el('delivery').textContent=phrases.length ? phrases.length+' phrases waiting' : 'Text sent over USB'
+    } else if(enter) {
+      const n=await nonce()
+      if(run===generation && sendRequested && active && !document.hidden) {
+        await exchange(sign(owner!.key,n,Uint8Array.of(181,69,78,84)))
+        el('delivery').textContent='Enter sent'
+      }
+      sendRequested=false
+    } else { await write();dirty=false }
   } catch {
-    if(active && phrase) {
+    if(run!==generation) return
+    if(active && (phrase || enter)) {
+      // An acknowledgement could have been lost. Never retry an Enter.
       stopMic()
-      el('status').textContent='Typing stopped. Check the USB receiver and connection.'
+      el('delivery').textContent='Delivery unconfirmed. Check the receiver before retrying.'
     } else if(active) await closeLink('Connection lost. Check the display and reconnect.')
-  } finally {busy=false}
-},85)
+  } finally {busy=false;syncButtons()}
+},60)

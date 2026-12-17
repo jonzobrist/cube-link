@@ -28,3 +28,18 @@ for(const chunk of ['a','ab','abc']) {
   assert.equal([...frame.slice(1,1+chunk.length)].map((b,i)=>String.fromCharCode(b^pad[i])).join(''),chunk)
 }
 assert.throws(()=>textFrame(key,nonce,'a\n'))
+import {textBlock} from './protocol.js'
+for(const length of [1,3,16,17,80,160]) {
+  const text='ABCDE'.repeat(32).slice(0,length)
+  const block=textBlock(key,nonce,text,true,true)
+  assert.equal(block[0],195)
+  const proof=sign(key,nonce,block)
+  assert.equal(proof.data.length,length+17)
+  assert.equal(proof.ack,createHmac('sha256',Buffer.from(key,'hex')).update(Buffer.concat([Buffer.of(2),nonce,block])).digest('hex').slice(0,32))
+  for(let i=0;i<length;i++) {
+    const pad=createHmac('sha256',Buffer.from(key,'hex')).update(Buffer.concat([Buffer.of(5),nonce,Buffer.of(0,0,0,i>>4)])).digest()
+    assert.equal(block[i+1]^pad[i%16],text.charCodeAt(i))
+  }
+}
+assert.throws(()=>textBlock(key,nonce,'x'.repeat(161),true,true))
+assert.throws(()=>textBlock(key,nonce,'\n',true,true))

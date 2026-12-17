@@ -29,11 +29,12 @@ String hexBytes(const uint8_t *b,int n) {
   return out;
 }
 
-bool mac(uint8_t domain,const uint8_t *body,uint8_t *out) {
-  uint8_t data[21], digest[32];
+bool mac(uint8_t domain,const uint8_t *body,uint8_t *out,size_t size=4) {
+  uint8_t data[17+161], digest[32];
+  if(size>161) return false;
   data[0]=domain;
   memcpy(data+1,challenge,16);
-  memcpy(data+17,body,4);
+  memcpy(data+17,body,size);
   psa_key_attributes_t attr=PSA_KEY_ATTRIBUTES_INIT;
   psa_set_key_type(&attr,PSA_KEY_TYPE_HMAC);
   psa_set_key_usage_flags(&attr,PSA_KEY_USAGE_SIGN_MESSAGE);
@@ -41,7 +42,7 @@ bool mac(uint8_t domain,const uint8_t *body,uint8_t *out) {
   psa_key_id_t id;
   if(psa_import_key(&attr,secret,16,&id)!=PSA_SUCCESS) return false;
   size_t len=0;
-  auto result=psa_mac_compute(id,PSA_ALG_HMAC(PSA_ALG_SHA_256),data,sizeof(data),digest,sizeof(digest),&len);
+  auto result=psa_mac_compute(id,PSA_ALG_HMAC(PSA_ALG_SHA_256),data,17+size,digest,sizeof(digest),&len);
   psa_destroy_key(id);
   if(result!=PSA_SUCCESS || len!=32) return false;
   memcpy(out,digest,16);
@@ -49,16 +50,38 @@ bool mac(uint8_t domain,const uint8_t *body,uint8_t *out) {
 }
 
 // The receiver periodically announces itself. Only complete printable lines
-// are delivered, never key codes or newline characters from the sender.
-std::atomic<uint32_t> receiverSeen{0};
-bool usbText(const uint8_t *msg) {
+// are delivered. Enter requires its own authenticated button packet.
+std::atomic<uint32_t> receiverSeen{0}, enterReceiver{0};
+bool usbText(const uint8_t *msg,size_t size) {
   static char line[481];
   static unsigned used=0;
   static bool open=false;
   static uint32_t last=0;
   uint32_t seen=receiverSeen.load();
   if(!seen || millis()-seen>3000) return false;
-  if(msg[0]==0xB0) {
+  if(msg[0]==0xB5) {
+    uint32_t ready=enterReceiver.load();
+    if(!ready || millis()-ready>3000 || msg[1]!=0x45 || msg[2]!=0x4e || msg[3]!=0x54) return false;
+    Serial.print("CUBE_ENTER\n");
+    return true;
+  }
+  // C0..C3 carry 1-160 bytes. Flags mark the first and final block.
+  if((msg[0]&0xfc)==0xc0) {
+    if(msg[0]&1) { used=0; open=true; last=millis(); }
+    if(!open || millis()-last>5000 || used+size-1>480) return false;
+    uint8_t counter[4]={0}, pad[16];
+    for(size_t i=0;i<size-1;i++) {
+      if(i%16==0) {
+        counter[3]=i/16;
+        if(!mac(5,counter,pad)) { open=false; return false; }
+      }
+      uint8_t c=msg[i+1]^pad[i%16];
+      if(c<32 || c>126) { open=false; return false; }
+      line[used++]=c;
+    }
+    last=millis();
+    if(!(msg[0]&2)) return true;
+  } else if(msg[0]==0xB0) {
     used=0;
     open=true;
     last=millis();
@@ -66,7 +89,7 @@ bool usbText(const uint8_t *msg) {
   }
   if(!open || millis()-last>5000) return false;
   last=millis();
-  if(msg[0]==0xB4) {
+  if(msg[0]==0xB4 || (msg[0]&0xfc)==0xc0) {
     open=false;
     if(!used) return false;
     line[used]=0;
@@ -89,6 +112,7 @@ bool usbText(const uint8_t *msg) {
 void rotateNonce() {
   esp_fill_random(challenge,16);
   challenge[0]=paired ? 1 : 0;
+  if(paired) { challenge[1]=0x43; challenge[2]=0x4c; challenge[3]=0x34; }
   nonceChar->setValue(challenge,16);
 }
 
@@ -96,18 +120,21 @@ void rotateNonce() {
 bool command(const uint8_t *msg,size_t len,uint8_t *reply) {
   std::lock_guard<std::mutex> lock(guard);
   uint8_t tag[16];
-  if(len!=20 || !mac(1,msg,tag)) return false;
+  if(len<18 || len>177) return false;
+  size_t size=len-16;
+  bool block=paired && (msg[0]&0xfc)==0xc0;
+  if((!block && size!=4) || !mac(1,msg,tag,size)) return false;
   volatile unsigned diff=0;
-  for(int i=0;i<16;i++) diff=diff | (tag[i]^msg[i+4]);
-  if(diff || !mac(2,msg,reply)) return false;
+  for(int i=0;i<16;i++) diff=diff | (tag[i]^msg[i+size]);
+  if(diff || !mac(2,msg,reply,size)) return false;
   if(!paired) {
     uint8_t owner[16];
     if(!mac(3,msg,owner) || prefs.putBytes("owner",owner,16)!=16) return false;
     memcpy(secret,owner,16);
     paired=true;
   } else {
-    if ((msg[0]>>4)==0xB) {
-      if(!usbText(msg)) return false;
+    if (block || (msg[0]>>4)==0xB) {
+      if(!usbText(msg,size)) return false;
       rotateNonce();
       return true;
     }
@@ -188,7 +215,7 @@ void startRadio() {
   auto svc=server->createService(serviceId);
   nonceChar=svc->createCharacteristic(nonceId,NIMBLE_PROPERTY::READ,16);
   rotateNonce();
-  auto ch=svc->createCharacteristic(controlId,NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::READ,20);
+  auto ch=svc->createCharacteristic(controlId,NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::READ,177);
   static Input input;
   ch->setCallbacks(&input);
   svc->start();
@@ -204,12 +231,13 @@ void startRadio() {
   });
   api.on("/control",HTTP_POST,[](){
     String body=api.arg("plain");
-    uint8_t msg[20], reply[16];
-    bool ok=body.length()==40;
-    for(int i=0;ok && i<40;i++) ok=isxdigit(body[i]);
+    uint8_t msg[177], reply[16];
+    int size=body.length()/2;
+    bool ok=body.length()%2==0 && size>=18 && size<=177;
+    for(int i=0;ok && i<2*size;i++) ok=isxdigit(body[i]);
     if(ok) {
-      for(int i=0;i<20;i++) msg[i]=strtoul(body.substring(i*2,i*2+2).c_str(),nullptr,16);
-      ok=command(msg,20,reply);
+      for(int i=0;i<size;i++) msg[i]=strtoul(body.substring(i*2,i*2+2).c_str(),nullptr,16);
+      ok=command(msg,size,reply);
     }
     api.send(ok?200:403,"text/plain",ok?hexBytes(reply,16):String("ERR"));
   });

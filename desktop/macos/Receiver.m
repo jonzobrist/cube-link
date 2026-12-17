@@ -41,6 +41,16 @@ static BOOL cubeTypePhrase(NSString *text,pid_t target) {
     if (!AXIsProcessTrusted() || target<=0 || target==getpid()) return NO;
     if (CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState) &
         (kCGEventFlagMaskCommand|kCGEventFlagMaskControl|kCGEventFlagMaskAlternate|kCGEventFlagMaskShift)) return NO;
+    if (!text) {
+        for (int down=1;down>=0;down--) {
+            CGEventRef e=CGEventCreateKeyboardEvent(NULL,36,down);
+            if (!e) return NO;
+            CGEventSetFlags(e,0);
+            CGEventPostToPid(target,e);
+            CFRelease(e);
+        }
+        return YES;
+    }
     for (NSUInteger i=0;i<text.length;i++) {
         if (NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier!=target) return NO;
         unichar c=[text characterAtIndex:i];
@@ -146,7 +156,7 @@ static BOOL cubeTypePhrase(NSString *text,pid_t target) {
 - (void)poll:(NSTimer *)sender {
     NSTimeInterval now=NSProcessInfo.processInfo.systemUptime;
     if (now>=heartbeat) {
-        if (write(fd,"R",1)!=1) { [self stop:@"USB disconnected. Reconnect and refresh."]; return; }
+        if (write(fd,"RE",2)!=2) { [self stop:@"USB disconnected. Reconnect and refresh."]; return; }
         heartbeat=now+1;
     }
     unsigned char buf[2048];
@@ -158,9 +168,10 @@ static BOOL cubeTypePhrase(NSString *text,pid_t target) {
             if (line.length<512) [line appendBytes:buf+i length:1];
             continue;
         }
+        BOOL enter=[line isEqualToData:[@"CUBE_ENTER" dataUsingEncoding:NSASCIIStringEncoding]];
         NSString *text=phrase(line);
         [line setLength:0];
-        if (!text) continue;
+        if (!text && !enter) continue;
         if (!cubeTypePhrase(text,target)) {
             [self stop:@"Typing paused. Check Accessibility, focus a document and release modifier keys."];
             return;

@@ -11,7 +11,10 @@ import tty
 
 
 def type_text(text):
-    # No shell, clipboard, simulated Enter, or command-line transcript.
+    # Enter is a separate control frame, never interpreted from dictated text.
+    if text is None:
+        subprocess.run(["wtype", "-k", "Return"], check=True, timeout=3)
+        return
     subprocess.run(["wtype", "-"], input=text, check=True, timeout=8)
 
 
@@ -23,7 +26,7 @@ def receive(fd, emit=type_text):
     deadline = 0
     while True:
         if time.monotonic() >= deadline:
-            os.write(fd, b"R")
+            os.write(fd, b"RE")
             deadline = time.monotonic() + 1
         if not select.select([fd], [], [], max(0, deadline - time.monotonic()))[0]:
             continue
@@ -34,6 +37,9 @@ def receive(fd, emit=type_text):
         if len(pending) > 512:
             pending = b"!"
         for line in lines:
+            if line == b"CUBE_ENTER":
+                emit(None)
+                continue
             match = re.fullmatch(rb"CUBE_TEXT ([ -~]{1,480})", line)
             if match:
                 emit(match[1])

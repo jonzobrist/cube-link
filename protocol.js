@@ -13,7 +13,7 @@ export function packet(mode,speed,light,level) {
   return Uint8Array.from(values)
 }
 export function sign(key,nonce,body) {
-  if (nonce.length!==16 || nonce[0]>1 || body.length!==4 || key.length!==32) throw Error('Invalid pairing data')
+  if (nonce.length!==16 || nonce[0]>1 || (body.length!==4 && !(body.length>=2 && body.length<=161 && (body[0]&252)===192)) || key.length!==32) throw Error('Invalid pairing data')
   const mac = domain => hmac(sha256,hexToBytes(key),concatBytes(Uint8Array.of(domain),nonce,body)).slice(0,16)
   return {data:concatBytes(body,mac(1)),ack:bytesToHex(mac(2)),owner:bytesToHex(mac(3))}
 }
@@ -39,5 +39,18 @@ export function textFrame(key,nonce,chunk) {
   const mask=hmac(sha256,hexToBytes(key),concatBytes(Uint8Array.of(4),nonce,new Uint8Array(4)))
   const frame=Uint8Array.of(176+chunk.length,0,0,0)
   for(let i=0;i<chunk.length;i++) frame[i+1]=chunk.charCodeAt(i)^mask[i]
+  return frame
+}
+
+// A block is authenticated as a whole. Each 16-byte pad has a unique
+// counter within the current single-use challenge.
+export function textBlock(key, nonce, chunk, first, last) {
+  if(!/^[ -~]{1,160}$/.test(chunk)) throw Error('Invalid phrase block')
+  const frame=new Uint8Array(1+chunk.length)
+  frame[0]=192+(first?1:0)+(last?2:0)
+  for(let i=0;i<chunk.length;i+=16) {
+    const mask=hmac(sha256,hexToBytes(key),concatBytes(Uint8Array.of(5),nonce,Uint8Array.of(0,0,0,i/16)))
+    for(let j=0;j<16 && i+j<chunk.length;j++) frame[1+i+j]=chunk.charCodeAt(i+j)^mask[j]
+  }
   return frame
 }

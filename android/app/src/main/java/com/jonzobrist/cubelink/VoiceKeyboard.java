@@ -52,6 +52,10 @@ public class VoiceKeyboard extends InputMethodService {
         row.addView(button("Keyboard",v->getSystemService(InputMethodManager.class).showInputMethodPicker()));
         row.addView(button("Space",v->{if(!listening && talk.isEnabled()) getCurrentInputConnection().commitText(" ",1);}));
         row.addView(button("⌫",v->{if(!listening && talk.isEnabled()) getCurrentInputConnection().deleteSurroundingText(1,0);}));
+        row.addView(button("↵",v->{
+            if(!listening && talk.isEnabled() && !sendDefaultEditorAction(true))
+                sendDownUpKeyEvents(android.view.KeyEvent.KEYCODE_ENTER);
+        }));
         panel.addView(row);
         return panel;
     }

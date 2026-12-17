@@ -4,7 +4,7 @@ Dictate from an Android phone through an ESP32-C6-LCD-1.47 into Windows, macOS o
 
 ## Pair a phone
 
-1. Flash the matching v3 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
+1. Flash the matching v3.1 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
 2. Open **Cube Link STT**. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
 3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. For Wi-Fi, join the displayed Cube network using the Wi-Fi password shown on the LCD, stay connected without internet, select Wi-Fi and connect. The Wi-Fi password changes on each reboot.
 4. Hold BOOT on the running board for five seconds and release to forget the phone and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
@@ -38,7 +38,11 @@ bash desktop/install.sh /dev/serial/by-id/YOUR_BOARD
 
 The installer enables a user service that opens only that device. Stop it before flashing, using the older browser USB mirror or lending the board to someone else. Use `systemctl --user stop cube-link-stt` to stop it and `systemctl --user start cube-link-stt` to resume. To disable automatic startup use `systemctl --user disable --now cube-link-stt`.
 
-Select **Computer keyboard · USB** in the foreground Android app and focus a blank document on the computer. Tap **Turn on microphone** and speak. A pause of about 0.7 seconds ends a phrase. Long phrases split at 15 seconds. The phone sends the final English text through the board. The receiver types printable ASCII into the currently focused window, including a trailing space. It never presses Enter. Keep the intended field focused until the last phrase arrives. Avoid terminals and password fields. The computer cannot detect which field you intended.
+Select **Computer keyboard · USB** in the foreground Android app and focus a blank document on the computer. Tap **Turn on microphone** and speak. A pause of about 0.48 seconds ends a phrase. Long phrases split at 7 seconds. The phone sends the final English text through the board. The receiver types printable ASCII into the currently focused window, including a trailing space. Only a tap on Send requests Enter. Keep the intended field focused until the last phrase arrives. Avoid terminals and password fields. The computer cannot detect which field you intended.
+
+## Send and clear
+
+In Computer keyboard mode, **Send ↵** ends capture, waits for the last transcription and queued text, then requests one Return keystroke. It can submit a form or a chat. Confirm the intended window is focused before tapping. Speaking “enter” is ordinary dictation. **Clear unsent text** stops capture and discards pending text and the phone preview. It cannot retract a phrase or Enter already in transit. Use the 3.1 receiver on the computer for Send.
 
 ## Android keyboard
 
@@ -86,6 +90,6 @@ arduino-cli compile --fqbn "$board" --output-dir build cube
 arduino-cli upload --fqbn "$board" --input-dir build -p /dev/ttyACM0 cube
 ```
 
-The 20-byte command contains four bytes of phone randomness during pairing or mode, speed, intensity and volume during control. Live frames use a leading hex A and seven 4-bit column levels. Each body is followed by a 16-byte tag. Bluetooth uses the challenge and command characteristics in [radio.h](cube/radio.h). Wi-Fi uses GET /challenge and POST /control with hexadecimal encoding at 192.168.4.1.
+A 20-byte control command contains four bytes of phone randomness during pairing or mode, speed, intensity and volume during control. Live frames use a leading hex A and seven 4-bit column levels. Version 3.1 text frames carry up to 160 ASCII characters plus a flag byte, bounded by the negotiated transport size. Each body is followed by a 16-byte tag. Bluetooth uses the challenge and command characteristics in [radio.h](cube/radio.h). Wi-Fi uses GET /challenge and POST /control with hexadecimal encoding at 192.168.4.1.
 
 Animation and recorded envelope adapted from SPE Labs' [tstt](https://github.com/spelabs-ai/tstt) under the [MIT license](LICENSE).

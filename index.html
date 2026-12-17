@@ -23,6 +23,9 @@ button[aria-pressed=true]{background:#ffab92}</style></head><body>
 <select aria-label="Output" id="output"><option value="computer">Computer keyboard · USB</option><option value="android">Android keyboard</option><option value="visual">Animation only</option></select>
 <p id="route"></p>
 <div id="live"><button id="toggle" disabled aria-pressed="false">Turn on microphone</button>
+<button id="send" disabled style="background:#62d7ff">Send ↵</button>
+<button id="clear" style="background:#29394f;color:white">Clear unsent text</button>
+<p id="delivery" role="status"></p>
 <meter id="meter" min="0" max="15" value="0" style="width:100%" aria-label="Microphone level"></meter>
 <p id="transcript" aria-live="polite"></p></div></section>
 <section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then tap Dictate. Tap Stop and type to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Conformer CTC Small, converted to int8 by SPE Labs, CC BY 4.0.</p></section>

@@ -50,7 +50,10 @@ sealed class Receiver : Form {
         foreach (int modifier in new int[] {16,17,18,91,92})
             if (GetAsyncKeyState(modifier) < 0) return false;
         var events = new List<Input>();
-        foreach (char c in text)
+        if (text==null) {
+            events.Add(new Input { type=1, payload=new Payload { key=new Key { vk=13 } } });
+            events.Add(new Input { type=1, payload=new Payload { key=new Key { vk=13, flags=2 } } });
+        } else foreach (char c in text)
             foreach (uint flags in new uint[] {4,6})
                 events.Add(new Input { type=1, payload=new Payload { key=new Key { scan=c, flags=flags } } });
         return SendInput((uint)events.Count, events.ToArray(), Marshal.SizeOf(typeof(Input))) == events.Count;
@@ -131,7 +134,7 @@ sealed class Receiver : Form {
     void Poll() {
         try {
             if (DateTime.UtcNow>=heartbeat) {
-                serial.Write("R");
+                serial.Write("RE");
                 heartbeat=DateTime.UtcNow.AddSeconds(1);
             }
             int count=Math.Min(serial.BytesToRead,2048);
@@ -144,9 +147,10 @@ sealed class Receiver : Form {
                     if (pending.Length<512) pending+=(char)data[i];
                     continue;
                 }
+                bool enter=pending=="CUBE_ENTER";
                 string text=Phrase(pending);
                 pending="";
-                if (text==null) continue;
+                if (!enter && text==null) continue;
                 if (target==IntPtr.Zero || target==Handle || target!=GetForegroundWindow() || !TypeText(text)) {
                     Stop("Typing paused. Focus a normal document and release modifier keys before dictating.");
                     return;

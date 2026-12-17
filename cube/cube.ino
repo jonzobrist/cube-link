@@ -30,6 +30,7 @@ void update(uint32_t now) {
   static unsigned used = sizeof(payload);
   while (Serial.available()) {
     int b = Serial.read();
+    if (used==sizeof(payload) && b==69) {enterReceiver.store(millis());continue;}
     if (used==sizeof(payload) && b==82) {receiverSeen.store(millis());continue;}
     if (used == sizeof(payload) && b == '?') {
       Serial.printf("tstt frames=%lu usb=%d band0=%d draw=%lu send=%lu heap=%u\n", frames, connected, int(bands[0]*254), drawMs, sendMs, ESP.getFreeHeap());
