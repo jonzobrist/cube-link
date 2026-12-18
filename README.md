@@ -1,152 +1,131 @@
-# Cube Link STT
+<p align="center">
+  <img src="media/readme/banner.svg" width="100%" alt="Cube Link STT — Offline voice typing with ESP32">
+</p>
 
-Dictate from an Android phone through a Waveshare ESP32-S3-LCD-1.47 (native USB keyboard) or ESP32-C6-LCD-1.47 (serial receiver) into Windows, macOS or Linux (Wayland). Android and iPhone can also control the 343-voxel animation. Choose Bluetooth LE, shared Wi-Fi or the board's own hotspot. No account or router is required.
+<p align="center">
+  <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.6.0/Cube-Link-STT-3.6.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
+  <a href="https://github.com/jonzobrist/cube-link/releases/latest">Firmware &amp; receivers</a> &nbsp; · &nbsp;
+  <a href="docs/guide.md">Setup guide</a> &nbsp; · &nbsp;
+  <a href="#troubleshooting">Troubleshooting</a>
+</p>
 
-## Appearance
+**Hold to talk. Release to type. Tap 🏴‍☠️ Full send! for Enter.**
 
-Android and iPhone use the cube’s pixel wordmark, cyan controls and magenta accents. Choose **Appearance** at the bottom of the controller to switch between Cyberpunk and Classic. The Android keyboard follows that choice the next time it opens. Orbitron and Space Grotesk are bundled locally with their SIL Open Font Licenses. No network connection is required for the theme.
+Cube Link turns an Android phone and a pocket-sized ESP32 display into a voice keyboard for your computer. Speak into the phone or a Bluetooth headset and watch 343 little cubes move with your voice. Your words appear wherever the cursor is.
 
-## Pair a phone
+Speech recognition runs **on the phone**. The included English model works offline from the first launch. You can use Bluetooth with Wi-Fi and mobile data turned off.
 
-1. Flash the matching v3.5 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
-2. Open **Cube Link STT**. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
-3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. For Wi-Fi, join the displayed Cube network using the Wi-Fi password shown on the LCD, stay connected without internet, select Cube hotspot and connect. The Wi-Fi password changes on each reboot.
-4. Hold BOOT on the running board for five seconds and release to forget the phone and saved network and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
-5. Set rotation from stationary to double speed and adjust voxel intensity. Hold the microphone button for audio-reactive movement. Reset animation resets both sliders.
+## The cube in action
 
-## Display
+<p align="center">
+  <a href="media/readme/cubelink-main-app-screen-android.png"><img src="media/readme/cubelink-main-app-screen-android.png" width="29%" alt="Android pairing screen with Bluetooth LE selected and a saved cube"></a>
+  &nbsp;
+  <a href="media/readme/cube-linked.png"><img src="media/readme/cube-linked.png" width="36%" alt="Physical ESP32 display with a glowing voxel cube, 58 words sent and USB ready"></a>
+  &nbsp;
+  <a href="media/readme/cubelink-main-app-screen-android-paired.png"><img src="media/readme/cubelink-main-app-screen-android-paired.png" width="29%" alt="Connected Android controller using Cohere Nano with Hold to talk and Full send controls"></a>
+</p>
 
-Firmware 3.5.2 puts USB at the bottom. The top panel shows **PAIRED** when an owner is saved and **LINKED** when recent authenticated controls have arrived. Wi-Fi shows the connected network or **NOT CONNECTED**. Bluetooth works independently. The bottom line shows the Cube hotspot suffix and its temporary password. Keep it out of public photos.
+<p align="center"><sub>Pair over Bluetooth &nbsp; / &nbsp; Watch the cube react &nbsp; / &nbsp; Dictate into a computer</sub></p>
 
-**WORDS SENT** counts space-separated words containing letters or digits since power-on. The board counts accepted USB serial lines on C6 or queued keyboard output on S3. It cannot verify the receiving application or track later edits. **USB READY** means the C6 receiver is responding or the S3 keyboard has enumerated.
+The display can say **LINKED** and **WI-FI NOT CONNECTED** at the same time. That’s a working Bluetooth connection. **USB READY** means the computer link is available. **WORDS SENT** counts words handed to USB since power-on, including words you may have edited away later.
 
-## Returning to the app
+## Pick your setup
 
-If the app was connected when you switched away, returning makes one attempt to authenticate the same cube using the selected connection mode. The microphone stays off. Pending text, drafts and Full send requests are discarded when you leave. Tap **Disconnect** before switching away to stay disconnected. A fresh app launch or failed reconnect requires **Connect**.
+| What you want | What you need | Status |
+| --- | --- | --- |
+| Dictate on a computer | Arm64 Android phone + Waveshare **ESP32-C6-LCD-1.47** + [desktop receiver](#desktop-receivers) | Tested on hardware |
+| Type over native USB without a receiver | Arm64 Android phone + Waveshare **ESP32-S3-LCD-1.47** | Firmware compiles. Physical testing pending |
+| Dictate directly in Android apps | [Cube Link Android keyboard](docs/guide.md#android-keyboard) | Works without a cube |
+| Animate the display and set up Wi-Fi | Android or iPhone + paired cube | iPhone controller builds for Simulator. Physical iPhone testing pending |
 
-## Moving between networks
+**iPhone support currently covers display control and setup.** Offline transcription and keyboard output require Android. A physical iPhone needs a signed [Xcode build](docs/guide.md#mobile-builds).
 
-Pair over Bluetooth LE. The saved phone can reconnect over Bluetooth without Wi-Fi or internet. In **Set up cube Wi-Fi**, enter a 2.4 GHz personal network name and password and tap **Save and join**. The phone encrypts and authenticates each fragment using the pairing key. One network is stored in the board’s ordinary flash preferences. Anyone with physical flash access could recover it. **Forget saved network** removes the setting.
+## First words in five steps
 
-When **Wi-Fi connected** appears, disconnect and choose **Shared Wi-Fi** on the same LAN. The app uses the cube’s .local hostname. Networks with client isolation or blocked multicast may prevent discovery. A failed shared-network connection tries Bluetooth. If you move during dictation, reconnect before speaking again. The cube retries its saved network every 30 seconds. The hotspot and Bluetooth remain available for recovery. Enterprise logins and captive portals are unsupported.
+1. **Check the board.** Plug it into the computer with a USB data cable. New board? Follow the [first-flash guide](docs/guide.md#first-installation-from-a-release). Choose the exact board image. Flashing a merged image erases the saved pairing and network.
+2. **Install [Cube Link STT for Android](https://github.com/jonzobrist/cube-link/releases/download/v3.6.0/Cube-Link-STT-3.6.0.apk).** Choose **Bluetooth LE** and **Scan cube with camera**. Center the QR code below the animation. Keep that code private. Already paired? Tap **Connect**.
+3. **Start the [desktop receiver](#desktop-receivers) on C6.** Wait for **USB READY**. On S3, use the native USB port and a US keyboard layout with Caps Lock off.
+4. **Open a blank document.** Click in it, choose **Computer keyboard · USB** on the phone, then hold **Hold to talk**. Say “The quick brown fox jumps over the lazy dog.” Release and watch the line appear.
+5. **Try 🏴‍☠️ Full send!** It waits for queued text and sends one Enter. Saying “enter” just dictates the word.
 
-## Computer keyboard
+> [!IMPORTANT]
+> Keep the intended field focused until typing finishes. Enter can send a message or submit a form. **Clear unsent text** discards pending text on the phone. It cannot undo keystrokes already sent.
 
-**Speech recognition runs on the Android phone.** The phone uses its microphone and the selected English model. It sends animation levels and finished text to the paired cube. The computer receives text over USB. Neither the computer nor the ESP32 runs the model.
+### Desktop receivers
 
-### ESP32-S3 native USB keyboard
+The C6 exposes USB serial. Its receiver converts complete phrases into keystrokes for the focused window. Keep it running while you dictate.
 
-Use the Waveshare ESP32-S3-LCD-1.47 with its native USB data port. Select **Computer keyboard · USB** in the Android controller. The S3 enumerates as a standard HID keyboard. Skip all receiver instructions below. The current app sends printable US English text and a separate Enter action. Use a US keyboard layout with Caps Lock off. Focus a blank document before speaking. The board queues whole phrases and reports acceptance before the last key is typed. Keep focus until typing finishes. This target has been compiled but still needs physical validation.
+| Computer | Installation |
+| --- | --- |
+| [Windows 10/11](https://github.com/jonzobrist/cube-link/releases/download/v3.6.0/Cube-Link-STT-Windows.exe) | Open the EXE, select the cube’s port and click **Start typing**. Test in a regular Notepad window. |
+| [macOS 12+](https://github.com/jonzobrist/cube-link/releases/download/v3.6.0/Cube-Link-STT-macOS.zip) | Unzip, move to Applications, grant Accessibility access, select the port and click **Start typing**. |
+| [Linux / Wayland](docs/guide.md#esp32-c6-receiver-on-linux-wayland) | Install Python 3 and `wtype`, then run the [installer](desktop/install.sh) with the board’s path under `/dev/serial/by-id/`. |
 
-### ESP32-C6 receiver on Windows and Mac
+The Windows build is unsigned. The Mac build is ad hoc signed and hasn't been notarized. See the [receiver guide](docs/guide.md#esp32-c6-receiver-on-windows-and-mac) for permissions and source builds.
 
-Download the matching receiver from [Releases](https://github.com/jonzobrist/cube-link/releases/latest). These are test builds. The Windows executable has no publisher signature and the Mac app is ad hoc signed without Apple notarization. Operating system security settings may block them. Only run software you trust.
+## Make it comfortable to use
 
-1. Connect the paired display to the computer with a USB **data** cable. Close other programs using its serial port.
-2. **Windows 10/11** — open the Windows EXE. It uses .NET Framework 4.x. Use a regular, non-elevated app such as Notepad for the first test.
-3. **Mac** — unzip the download and move Cube Link STT into Applications. Open it and allow Accessibility access when prompted. Start typing again after granting access. The build targets macOS 12 or newer on Intel and Apple silicon.
-4. Select the display port and click **Start typing**. If several displays are connected, unplug the others and refresh. Keep the receiver running.
-5. Click in a blank document. On the paired Android phone select **Computer keyboard · USB** and press and hold **Hold to talk**. Speak English and release to finish. Keep the phone app in the foreground.
-6. Turn off the phone microphone, wait for the final phrase, then click **Stop typing** before changing tasks. No transcript is saved by the receivers. Avoid password fields and terminals. Input goes to the active window and the receiver cannot identify the intended text field.
+- **Prefer a single tap?** Choose **Tap to start and stop**. The Android keyboard and controller remember their settings independently.
+- **Need more time between words?** Choose a pause of 0.48, 0.96 or 1.6 seconds under **Speech and correction settings**.
+- **Want to review a message first?** Choose **Review before typing**, stop the mic, edit your draft and tap **Type draft without Enter**.
+- **Using a headset?** Select **Bluetooth headset only** in the foreground Android controller on Android 12+. Wait for the Bluetooth mic indicator. The cube keeps its own BLE connection.
+- **Prefer a quieter screen?** Reduce rotation or voxel intensity. Switch between **Cyberpunk** and **Classic** under **Appearance**. The Android keyboard follows the theme when reopened.
 
-Rebuild locally with `desktop/windows/build.ps1` on Windows or `bash desktop/macos/build.sh` on a Mac with Xcode command line tools. Both build scripts run the receiver parser tests.
+If you switch apps while connected, Cube Link tries once to reconnect to that same cube when you return. The mic stays off. Leaving clears drafts, queued text and pending Enter requests. A manual disconnect stays disconnected.
 
-### ESP32-C6 receiver on Linux (Wayland)
+## Where the speech goes
 
-The ESP32-C6 exposes USB serial. A receiver on the computer converts text into keyboard input. This is not a generic USB HID device. On a Linux Wayland session supporting virtual keyboards, install Python 3 and wtype, plug in the board and run the following with the specific serial path for your board.
+| Stage | What happens |
+| --- | --- |
+| **01 · Android** | The [native decoder](android/voice.c) runs [SPE Labs tstt](https://github.com/spelabs-ai/tstt) locally. The phone holds audio in memory and computes seven frequency levels for the animation. |
+| **02 · Bluetooth LE or Wi-Fi** | The phone sends animation levels and, in computer mode, finished text to the paired board. Raw microphone audio stays on the phone. |
+| **03 · ESP32** | The [renderer](cube/cube.ino) animates a 7 × 7 × 7 voxel cube. The [firmware](cube/radio.h) checks messages before forwarding text over USB. |
+| **04 · Computer** | The C6 receiver or S3 keyboard types printable US English text. The computer needs no speech model. |
+
+### Offline English models
+
+| Model | Approximate file size | Availability |
+| --- | ---: | --- |
+| NVIDIA Parakeet 110M | 116.5 MB | Bundled default |
+| NVIDIA Tiny | 14 MB | Optional download for lower memory use |
+| Cohere Transcribe 2 Nano | 446 MB | Optional download for faster phones |
+
+Open **Offline speech model** to choose a model for both Android input modes. Downloads are checked against a pinned SHA-256 digest before activation. **Run Auto** uses a seven-second sample to test installed models without opening your microphone. It considers speed, available memory and thermal status. It does not measure recognition accuracy.
+
+**Try it offline.** With a model installed, enable airplane mode, turn Bluetooth back on and reconnect. Dictate a sentence into a blank document. No router, account or cloud transcription service is required.
+
+### Pairing and privacy
+
+The QR code contains a setup secret. The first successful pairing binds the phone to the board. Hold **BOOT** for five seconds while running to forget the phone and saved Wi-Fi. Keep the QR code, the hotspot password on the bottom of the display and firmware backups private.
+
+The [pairing protocol](docs/guide.md#pairing-model) authenticates commands and masks wireless text fragments. USB carries plaintext. The board stores credentials in ordinary flash. The custom protocol has not been independently audited.
+
+## Troubleshooting
+
+| Symptom | First thing to check |
+| --- | --- |
+| The animation moves but no words appear | Choose **Computer keyboard · USB**. Check **USB READY**, the data cable, the C6 receiver and the focused text field. |
+| The cube says **PAIRED** | The owner is saved. Tap **Connect** for an active link. A new phone needs a pairing reset. |
+| Shared Wi-Fi fails after moving | Connect over Bluetooth and open **Set up cube Wi-Fi**. Save a 2.4 GHz personal network. The phone and cube must share a LAN for Wi-Fi control. |
+| A model download stalls on the Cube hotspot | Switch to a network with internet for the download. Reconnect over Bluetooth afterward. |
+| A draft disappeared | Leaving the controller clears unsent text. Finish reviewing before switching apps. |
+| The display moves before pairing | The unpaired cube replays recorded animation levels. Live movement begins with phone audio. |
+
+## Build and explore
+
+[Mobile build instructions](docs/guide.md#mobile-builds) · [Firmware and pin assignments](docs/guide.md#firmware) · [Speech tests](docs/guide.md#testing-offline-speech) · [Mobile CI](https://github.com/jonzobrist/cube-link/actions/workflows/mobile.yml)
 
 ```sh
-ls /dev/serial/by-id/
-bash desktop/install.sh /dev/serial/by-id/YOUR_BOARD
-```
-
-The installer enables a user service that opens only that device. Stop it before flashing, using the older browser USB mirror or lending the board to someone else. Use `systemctl --user stop cube-link-stt` to stop it and `systemctl --user start cube-link-stt` to resume. To disable automatic startup use `systemctl --user disable --now cube-link-stt`.
-
-Select **Computer keyboard · USB** in the foreground Android app and focus a blank document on the computer. Hold **Hold to talk** while speaking and release to finish. By default, a pause of about 0.48 seconds ends a phrase. Long phrases split at 7 seconds. The phone sends the final English text through the board. The receiver types printable ASCII into the currently focused window, including a trailing space. Only a tap on **Full send!** requests Enter. Keep the intended field focused until the last phrase arrives. Avoid terminals and password fields. The computer cannot detect which field you intended.
-
-## Microphone control
-
-In the Android foreground controller, **Bluetooth headset only** requests a call-capable headset on Android 12 or later. Wait for the Bluetooth mic indicator before speaking. If the headset route is unavailable, capture stops. The headset connects to the phone separately from the cube’s BLE control link. Speaker output is managed by Android. The Android system keyboard still follows the default recording route.
-
-
-Hold to talk is the default. Release to finish the phrase without pressing Enter. On the controller, Space or Enter held on the focused talk button also works. Choose **Tap to start and stop** for hands-free sessions or switch access. The Android keyboard has its own mode switch. These preferences are saved independently.
-
-## Speech and correction settings
-
-In Computer keyboard mode, open **Speech and correction settings** before starting the mic. Select a pause of 0.48, 0.96 or 1.6 seconds. Choose **Review before typing** to collect a draft locally. Turn off the microphone to edit it, then tap **Type draft without Enter**. **Full send!** is disabled while reviewing an unfinished draft. Clear removes the draft. Disconnecting or backgrounding the controller also clears the draft. The app remembers your pause and review preferences on the phone.
-
-## Full send and clear
-
-In Computer keyboard mode, **🏴‍☠️ Full send!** ends capture, waits for the last transcription and queued text, then requests one Return keystroke. It can submit a form or a chat. Confirm the intended window is focused before tapping. Speaking “enter” is ordinary dictation. **Clear unsent text** stops capture and discards pending text and the phone preview. It cannot retract a phrase or Enter already in transit. Use the 3.1 receiver on the computer for **Full send!**.
-
-## Android keyboard
-
-Use Cube Link STT on an arm64 Android phone. Choose Android keyboard under Output. Connect via Bluetooth once so the keyboard can find the display. Keyboard dictation also works without a cube. The controller releases Bluetooth when backgrounded.
-
-Tap Enable keyboard, grant microphone access and enable Cube Link STT in Android's keyboard settings. Choose Cube Link STT with the keyboard picker in a text field. Hold the talk button, speak English, then release to type. Partial text appears as composing text and the final result replaces it. Recording stops after 20 seconds or on leaving the editor. Switch back with Keyboard. Password fields disable dictation.
-
-## Offline speech model
-
-Open **Offline speech model** on Android. The selection applies to USB computer dictation and the Android keyboard. Parakeet (116.5 MB) comes with the app. With internet access, choose Cohere Nano (446 MB) or Tiny (14 MB) and tap **Download and use**. Each file is checked against a pinned SHA-256 digest before activation. If connected to the cube’s Wi-Fi hotspot, switch to an internet connection for downloads. Speech stays on the phone.
-
-**Run Auto** tests installed models in order of size, largest first. It skips Cohere under memory pressure, with less than 1.2 GB available, or at moderate thermal stress. It looks for a warm average of 650 ms or less over three decodes of seven seconds of sample speech. It falls back to Tiny when installed or Parakeet otherwise. The choice persists until changed. Run it again after installing another model. This measures speed, not recognition accuracy. No microphone or cube is needed for this test.
-
-Parakeet is the default. On first use the app extracts it into private storage for memory mapping. The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. The display receives seven quantized frequency levels. Computer mode also sends transcripts. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. The unpaired display plays a prerecorded envelope. A paired display defaults to quiet rotation.
-
-## Testing offline speech
-
-After an Android build, run `bash android/test-voice.sh` with the same SDK/NDK environment, ffmpeg, a test device and a matching signing key. This restarts the app and runs a synthetic seven-second sample through the native decoder six times. The first pass includes initialization. Subsequent passes measure decoding only, excluding capture, silence detection, transmission and typing. This test checks the speech pipeline, not general accuracy.
-
-## Pairing model
-
-A stationary QR carries the board name suffix and a 128-bit setup secret. The animation stays outside its quiet zone. The first authenticated exchange derives an owner key that survives reboots. The app saves it in platform secure storage and the board in NVS. A fresh challenge and distinct HMAC-SHA256 tags authenticate commands and acknowledgments. The protocol rejects replay of accepted commands. Computer mode masks printable text fragments with a challenge-derived HMAC pad. The USB cable carries plaintext. It does not encrypt animation settings, protect against relays, or defend against physical flash extraction. Keep setup out of view of other cameras. This custom protocol has not been independently audited.
-
-## Mobile builds
-
-[GitHub Actions](https://github.com/jonzobrist/cube-link/actions/workflows/mobile.yml) builds a debug APK and an iOS Simulator archive. Download artifacts from a successful run while signed in. Unzip the Android artifact and install the APK on a test device. Physical iPhones require Xcode signing. Use physical phones for radio testing.
-
-With Node 22 and the Android SDK plus JDK 21, or macOS with Xcode and CocoaPods, run the following from the repo root.
-
-```sh
+git clone https://github.com/jonzobrist/cube-link.git
+cd cube-link
 npm ci
 npm test
 npm run build
-npx cap sync
-# For Android on Linux with Android NDK installed
-bash android/voice.sh
-npx cap open android
-# On macOS for iPhone
-npx cap open ios
+python3 -m unittest discover -s desktop
 ```
 
-Select your signing team for App in Xcode and run on the connected iPhone. Repeat the build and sync after web changes.
+Use Node 22 for the shared UI. Native builds also need the platform tools described in the [full guide](docs/guide.md). The [personalized voice command experiment](docs/voice-commands.md) is a research proposal. The [original browser demo](https://github.com/jonzobrist/tstt/tree/main/esp32) runs speech recognition on the computer and uses separate display firmware.
 
-## Firmware
+## Credits and licensing
 
-For the Waveshare ESP32-S3-LCD-1.47, use the same Arduino libraries below with this board configuration. Hold BOOT while resetting to enter download mode for subsequent flashes. A merged release image is for first installation at offset 0 only. It overwrites the flash including existing pairing. Never cross-flash S3 and C6 images.
-
-```sh
-board=esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,FlashSize=16M,PartitionScheme=huge_app
-arduino-cli compile --fqbn "$board" --output-dir build/s3 cube
-arduino-cli upload --fqbn "$board" --input-dir build/s3 -p /dev/ttyACM0 cube
-```
-
-The C6 target is the 8 MB C6FH8 with a 172 × 320 ST7789, MOSI 6, SCLK 7, CS 14, DC 15, reset 21 and backlight 22. Back up existing firmware before flashing. The huge_app partition layout replaces the previous partition table.
-
-```sh
-index=https://espressif.github.io/arduino-esp32/package_esp32_index.json
-arduino-cli core update-index --additional-urls "$index"
-arduino-cli core install esp32:esp32@4.0.0 --additional-urls "$index"
-arduino-cli lib install 'Adafruit ST7735 and ST7789 Library' NimBLE-Arduino
-board=esp32:esp32:esp32c6:CDCOnBoot=cdc,FlashSize=8M,PartitionScheme=huge_app
-arduino-cli compile --fqbn "$board" --output-dir build cube
-arduino-cli upload --fqbn "$board" --input-dir build -p /dev/ttyACM0 cube
-```
-
-A 20-byte control command contains four bytes of phone randomness during pairing or mode, speed, intensity and volume during control. Live frames use a leading hex A and seven 4-bit column levels. Version 3.1 text frames carry up to 160 ASCII characters plus a flag byte, bounded by the negotiated transport size. Each body is followed by a 16-byte tag. Bluetooth uses the challenge and command characteristics in [radio.h](cube/radio.h). Wi-Fi uses GET /challenge and POST /control with hexadecimal encoding at 192.168.4.1.
-
-Animation and recorded envelope adapted from SPE Labs' [tstt](https://github.com/spelabs-ai/tstt) under the [MIT license](LICENSE).
-
-## Research
-
-[Personalized voice commands on ESP32-C6](docs/voice-commands.md) describes the proposed transfer-learning experiment and hardware tests.
+Cube Link adapts the animation and recorded envelope from [SPE Labs tstt](https://github.com/spelabs-ai/tstt). See the [MIT license](LICENSE), [model credits and licenses](android/NOTICE.txt), and the bundled font licenses for [Orbitron](public/licenses/orbitron.txt) and [Space Grotesk](public/licenses/space-grotesk.txt).

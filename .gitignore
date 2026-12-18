@@ -10,3 +10,6 @@ android/app/src/main/assets/model-notice.txt
 __pycache__/
 android/app/src/androidTest/assets/dictation.pcm
 android/app/src/main/assets/parakeet.tstt
+
+# Original hardware photo contains the hotspot password. Publish the redacted copy only.
+/media/cubelink-esp32-in-action.png
