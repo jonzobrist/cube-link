@@ -34,6 +34,15 @@ bool provision(const uint8_t *msg) {
   return ok;
 }
 
+bool usbReady() {
+#if CONFIG_IDF_TARGET_ESP32S3
+  return typing && USB;
+#else
+  uint32_t seen=receiverSeen.load();
+  return seen && millis()-seen<3000;
+#endif
+}
+
 void updateNetwork() {
   static bool saved=false;
   static uint32_t retry=0;
@@ -54,12 +63,7 @@ void updateNetwork() {
     retry=millis();
     WiFi.reconnect();
   }
-  uint32_t seen=receiverSeen.load();
-#if CONFIG_IDF_TARGET_ESP32S3
-  bool ready=typing && USB;
-#else
-  bool ready=seen && millis()-seen<3000;
-#endif
+  bool ready=usbReady();
   uint8_t flags[]={uint8_t(!saved?0:online?2:1),uint8_t(ready)};
   if(wifiStatus) wifiStatus->setValue(flags,2);
 }

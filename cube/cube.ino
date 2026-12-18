@@ -40,7 +40,7 @@ void update(uint32_t now) {
     if (used==sizeof(payload) && b==69) {enterReceiver.store(millis());continue;}
     if (used==sizeof(payload) && b==82) {receiverSeen.store(millis());continue;}
     if (used == sizeof(payload) && b == '?') {
-      Serial.printf("tstt frames=%lu usb=%d band0=%d draw=%lu send=%lu heap=%u\n", frames, connected, int(bands[0]*254), drawMs, sendMs, ESP.getFreeHeap());
+      Serial.printf("tstt frames=%lu usb=%d band0=%d draw=%lu send=%lu heap=%u rotation=%u words=%lu ready=%d\n", frames, connected, int(bands[0]*254), drawMs, sendMs, ESP.getFreeHeap(),lcd.getRotation(),(unsigned long)wordsSent.load(),usbReady());
       continue;
     }
     if (b == 255) used = 0;
@@ -81,15 +81,16 @@ void setup() {
   SPI.begin(7, 5, 6, cs);
 #endif
   lcd.init(widthPx, 320);
+  lcd.setRotation(2); // USB connector at the bottom
   lcd.setSPISpeed(40000000);
   lcd.fillScreen(0);
   pinMode(bl, OUTPUT);
   digitalWrite(bl, HIGH);
-  startRadio();
   if (!frame.getBuffer()) {
     lcd.println("Framebuffer allocation failed");
     while (true) delay(1000);
   }
+  startRadio();
   int i = 0;
   srand(12345);
   auto rnd = []() { return rand() / float(RAND_MAX); };
@@ -203,8 +204,8 @@ void render(float t) {
   }
   drawMs = millis()-start;
   lcd.startWrite();
-  int rows = compact ? 124 : heightPx;
-  lcd.setAddrWindow(0, compact ? 14 : 60, widthPx, rows);
+  int rows = compact ? 120 : heightPx;
+  lcd.setAddrWindow(0, compact ? 18 : 60, widthPx, rows);
   SPI.writeBytes(reinterpret_cast<uint8_t*>(frame.getBuffer()+widthPx*((heightPx-rows)/2)), widthPx*rows*2);
   lcd.endWrite();
   sendMs = millis()-start-drawMs;

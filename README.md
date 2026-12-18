@@ -10,6 +10,12 @@ Dictate from an Android phone through a Waveshare ESP32-S3-LCD-1.47 (native USB 
 4. Hold BOOT on the running board for five seconds and release to forget the phone and saved network and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
 5. Set rotation from stationary to double speed and adjust voxel intensity. Hold the microphone button for audio-reactive movement. Reset animation resets both sliders.
 
+## Display
+
+Firmware 3.5.2 puts USB at the bottom. The top panel shows **PAIRED** when an owner is saved and **LINKED** when recent authenticated controls have arrived. Wi-Fi shows the connected network or **NOT CONNECTED**. Bluetooth works independently. The bottom line shows the Cube hotspot suffix and its temporary password. Keep it out of public photos.
+
+**WORDS SENT** counts space-separated words containing letters or digits since power-on. The board counts accepted USB serial lines on C6 or queued keyboard output on S3. It cannot verify the receiving application or track later edits. **USB READY** means the C6 receiver is responding or the S3 keyboard has enumerated.
+
 ## Returning to the app
 
 If the app was connected when you switched away, returning makes one attempt to authenticate the same cube using the selected connection mode. The microphone stays off. Pending text, drafts and Full send requests are discarded when you leave. Tap **Disconnect** before switching away to stay disconnected. A fresh app launch or failed reconnect requires **Connect**.

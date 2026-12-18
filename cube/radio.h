@@ -53,21 +53,29 @@ bool mac(uint8_t domain,const uint8_t *body,uint8_t *out,size_t size=4) {
 // are delivered. Enter requires its own authenticated button packet.
 std::atomic<uint32_t> receiverSeen{0}, enterReceiver{0};
 #include "wifi_setup.h"
+#include "word_count.h"
+std::atomic<uint32_t> wordsSent{0};
+#include "display.h"
 bool usbText(const uint8_t *msg,size_t size) {
+  static WordCounter wordCounter;
   static char line[481];
   static unsigned used=0;
   static bool open=false;
   static uint32_t last=0;
 #if CONFIG_IDF_TARGET_ESP32S3
   if(!typing || !USB) return false;
-  if(msg[0]==0xB5)
-    return msg[1]==0x45 && msg[2]==0x4e && msg[3]==0x54 && enqueueKeys("\n");
+  if(msg[0]==0xB5) {
+    if(msg[1]!=0x45 || msg[2]!=0x4e || msg[3]!=0x54 || !enqueueKeys("\n")) return false;
+    wordCounter.inside=false;
+    return true;
+  }
 #else
   uint32_t seen=receiverSeen.load();
   if(!seen || millis()-seen>3000) return false;
   if(msg[0]==0xB5) {
     uint32_t ready=enterReceiver.load();
     if(!ready || millis()-ready>3000 || msg[1]!=0x45 || msg[2]!=0x4e || msg[3]!=0x54) return false;
+    wordCounter.inside=false;
     Serial.print("CUBE_ENTER\n");
     return true;
   }
@@ -103,9 +111,9 @@ bool usbText(const uint8_t *msg,size_t size) {
 #if CONFIG_IDF_TARGET_ESP32S3
     bool sent=enqueueKeys(line);
 #else
-    Serial.printf("CUBE_TEXT %s\n",line);
-    bool sent=true;
+    bool sent=Serial.printf("CUBE_TEXT %s\n",line)==used+11;
 #endif
+    if(sent) wordsSent.fetch_add(wordCounter.add(line));
     memset(line,0,sizeof(line));
     return sent;
   }
@@ -199,9 +207,8 @@ void pairingScreen() {
   if(compact && paired) {
     compact=false;
     lcd.fillScreen(0);
-    lcd.setCursor(12,12);
-    lcd.printf("%s  LINKED\n  Wi-Fi %s",network,password);
   }
+  if(!compact) hud::refresh();
 }
 
 void startRadio() {
@@ -218,10 +225,7 @@ void startRadio() {
   paired=prefs.getBytesLength("owner")==16 && prefs.getBytes("owner",secret,16)==16;
   if(!paired) {
     esp_fill_random(secret,16);
-    lcd.setCursor(9,3);
-    lcd.printf("%s  SCAN TO PAIR",network);
-    lcd.setCursor(15,141);
-    lcd.printf("Wi-Fi %s",password);
+    hud::pairing();
     auto cfg=ESP_QRCODE_CONFIG_DEFAULT();
     cfg.display_func=drawCode;
     cfg.qrcode_ecc_level=ESP_QRCODE_ECC_MED;
