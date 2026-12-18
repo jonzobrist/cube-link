@@ -78,6 +78,8 @@ If you switch apps while connected, Cube Link tries once to reconnect to that sa
 
 ## 🏴‍☠️ Pirate Mode
 
+**ArrrTificial Intelligence** rewrites your words in pirate English. No cloud, no parrot required.
+
 In the Android controller choose **Computer keyboard · USB → Pirate Mode**. Download the optional 61.3 MB [T5 pack](https://github.com/jonzobrist/cube-link/releases/tag/pirate-v1) once, enable the filter and tap **Preview a sample**. The sample works without a microphone or cube. After download, both speech recognition and rewriting run offline on the phone.
 
 > The server is down. → The server is down, matey.
