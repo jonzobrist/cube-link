@@ -43,6 +43,8 @@ The display can say **LINKED** and **WI-FI NOT CONNECTED** at the same time. Tha
 
 **iPhone support currently covers display control and setup.** Offline transcription and keyboard output require Android. A physical iPhone needs a signed [Xcode build](docs/guide.md#mobile-builds).
 
+**iPhone TestFlight distribution is on hold.** Open-source contributors are welcome to help with builds, accessibility and physical-device testing. [See the TestFlight plan and pick a task](docs/testflight.md).
+
 ## First words in five steps
 
 1. **Check the board.** Plug it into the computer with a USB data cable. New board? Follow the [first-flash guide](docs/guide.md#first-installation-from-a-release). Choose the exact board image. Flashing a merged image erases the saved pairing and network.

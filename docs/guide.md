@@ -113,6 +113,8 @@ A stationary QR carries the board name suffix and a 128-bit setup secret. The an
 
 ## Mobile builds
 
+**TestFlight is on hold.** See the [distribution plan and open contributor tasks](testflight.md). The Xcode instructions below are for local development.
+
 [GitHub Actions](https://github.com/jonzobrist/cube-link/actions/workflows/mobile.yml) builds a debug APK and an iOS Simulator archive. Download artifacts from a successful run while signed in. Unzip the Android artifact and install the APK on a test device. Physical iPhones require Xcode signing. Use physical phones for radio testing.
 
 With Node 22 and the Android SDK plus JDK 21, or macOS with Xcode and CocoaPods, run the following from the repo root.

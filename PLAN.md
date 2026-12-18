@@ -21,6 +21,8 @@ Android runs [SPE Labs’ tstt](https://tstt.spelabs.ai/) on the phone. It suppo
 
 ## 2 · Bring offline dictation to iPhone
 
+**TestFlight distribution · On hold · Open to contributors.** The [iPhone beta plan](docs/testflight.md) lists tasks available now and the signing, testing and review steps for maintainers. The first beta can ship the existing controller independently of offline dictation.
+
 - [ ] Build the tstt engine for iOS and run a bundled sample on a physical iPhone. Credit the [engine and model creators](CREDITS.md) in the app.
 - [ ] Add microphone capture, live animation, draft review, hold and tap controls, and USB computer dictation through the cube.
 - [ ] Add verified optional downloads and measure which models each phone can sustain. Test interruptions from calls, screen lock, route changes and app switching.
