@@ -48,10 +48,10 @@ public class VoiceKeyboard extends InputMethodService {
     @Override public View onCreateInputView() {
         LinearLayout panel=new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(0xff101927);
+
         panel.setPadding(24,28,24,36);
         status=new TextView(this);
-        status.setTextColor(0xffbdff68);
+
         status.setGravity(Gravity.CENTER);
         status.setTextSize(17);
         panel.addView(status);
@@ -100,11 +100,39 @@ public class VoiceKeyboard extends InputMethodService {
         row.getChildAt(3).setContentDescription("Enter or editor action");
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         panel.addView(row);
+        applySkin(panel);
         return panel;
+    }
+
+    private void applySkin(LinearLayout panel) {
+        boolean cyber=getSharedPreferences("keyboard",MODE_PRIVATE).getBoolean("cyber",true);
+        panel.setBackgroundColor(cyber ? 0xff080819 : 0xff101927);
+        status.setTextColor(cyber ? 0xff21ffff : 0xffbdff68);
+        tintKeys(panel,talk,cyber);
+    }
+
+    static void tintKeys(ViewGroup group,Button talk,boolean cyber) {
+        for(int i=0;i<group.getChildCount();i++) {
+            View child=group.getChildAt(i);
+            if(child instanceof ViewGroup nested) tintKeys(nested,talk,cyber);
+            if(child instanceof Button key) {
+                if(key.getTag(R.id.original_key_text)==null) {
+                    key.setTag(R.id.original_key_background,key.getBackgroundTintList());
+                    key.setTag(R.id.original_key_text,key.getTextColors());
+                }
+                key.setBackgroundTintList(cyber ? android.content.res.ColorStateList.valueOf(
+                    key==talk ? 0xff21ffff : 0xff184d84) :
+                    (android.content.res.ColorStateList)key.getTag(R.id.original_key_background));
+                key.setTextColor(cyber ? android.content.res.ColorStateList.valueOf(
+                    key==talk ? 0xff080819 : 0xffe7ffff) :
+                    (android.content.res.ColorStateList)key.getTag(R.id.original_key_text));
+            }
+        }
     }
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info,restarting);
+        applySkin((LinearLayout)talk.getParent());
         cancel();
         int variant=info.inputType & InputType.TYPE_MASK_VARIATION;
         boolean password=variant==InputType.TYPE_TEXT_VARIATION_PASSWORD ||

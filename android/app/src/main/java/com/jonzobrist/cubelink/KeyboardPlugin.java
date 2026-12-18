@@ -11,6 +11,11 @@ public class KeyboardPlugin extends Plugin {
     private volatile int session;
     private volatile boolean capture;
     private final java.util.concurrent.ExecutorService speech=java.util.concurrent.Executors.newSingleThreadExecutor();
+    @PluginMethod public void skin(PluginCall call) {
+        getContext().getSharedPreferences("keyboard",0).edit()
+            .putBoolean("cyber",call.getBoolean("cyber",true)).apply();
+        call.resolve();
+    }
     @PluginMethod public void models(PluginCall call) {
         String choice=call.getString("choice");
         if(choice==null) {call.resolve(Models.status(getContext()));return;}

@@ -15,6 +15,8 @@
     "@capacitor/cli": "^7.6.11",
     "@capacitor/core": "^7.6.11",
     "@capacitor/ios": "^7.6.11",
+    "@fontsource/orbitron": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
     "@noble/hashes": "^1.8.0",
     "capacitor-secure-storage-plugin": "^0.11.0",
     "jsqr": "^1.4.0",

@@ -2,6 +2,10 @@
 
 Dictate from an Android phone through a Waveshare ESP32-S3-LCD-1.47 (native USB keyboard) or ESP32-C6-LCD-1.47 (serial receiver) into Windows, macOS or Linux (Wayland). Android and iPhone can also control the 343-voxel animation. Choose Bluetooth LE, shared Wi-Fi or the board's own hotspot. No account or router is required.
 
+## Appearance
+
+Android and iPhone use the cube’s pixel wordmark, cyan controls and magenta accents. Choose **Appearance** at the bottom of the controller to switch between Cyberpunk and Classic. The Android keyboard follows that choice the next time it opens. Orbitron and Space Grotesk are bundled locally with their SIL Open Font Licenses. No network connection is required for the theme.
+
 ## Pair a phone
 
 1. Flash the matching v3.5 firmware. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.

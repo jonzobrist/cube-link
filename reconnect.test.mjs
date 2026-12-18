@@ -31,7 +31,7 @@ const modules={
   '@capacitor-community/bluetooth-le':{BleClient:ble},
   'capacitor-secure-storage-plugin':{SecureStoragePlugin:{get:async()=>({value:JSON.stringify(owner)})}},
   '@capacitor/core':{Capacitor:{getPlatform:()=> 'android'},registerPlugin:()=>({
-    models:async()=>({choice:'auto'}),addListener(){},stop(){},start(){calls.push('mic')}
+    skin:async()=>{},models:async()=>({choice:'auto'}),addListener(){},stop(){},start(){calls.push('mic')}
   })}
 }
 const code=ts.transpileModule(readFileSync('main.ts','utf8'),{compilerOptions:{

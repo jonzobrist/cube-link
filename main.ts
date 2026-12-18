@@ -29,11 +29,24 @@ help()
 
 const android=Capacitor.getPlatform()==='android'
 const setup=registerPlugin<{
+  skin(opts:{cyber:boolean}):Promise<void>,
   models(opts:{choice?:string}):Promise<ModelState>,
   enable():Promise<void>,choose():Promise<void>,
   start(opts:{dictate:boolean,pauseMs:number,headset:boolean}):Promise<void>, stop(opts:{discard:boolean}):Promise<void>,
   addListener(name:string,cb:(event:any)=>void):Promise<unknown>
 }>('KeyboardSetup')
+const skin=el('skin') as HTMLSelectElement
+skin.value=localStorage.getItem('cube-skin')==='classic'?'classic':'cyber'
+function applySkin() {
+  const cyber=skin.value==='cyber'
+  document.body.classList.toggle('cyber',cyber)
+  if(android) setup.skin({cyber}).catch(()=>console.warn('Keyboard skin unavailable'))
+}
+skin.onchange=()=>{
+  localStorage.setItem('cube-skin',skin.value)
+  applySkin()
+}
+applySkin()
 type ModelState={active:string,choice:string,result:string,cohere:boolean,tiny:boolean}
 const modelChoice=el('modelChoice') as HTMLSelectElement
 const applyModel=el('applyModel') as HTMLButtonElement

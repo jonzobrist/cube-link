@@ -1,55 +1,37 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cube Link STT</title>
-<style>
-*{box-sizing:border-box}body{margin:auto;max-width:510px;background:#0b1019;color:#eff5ff;font:16px system-ui;padding:calc(32px + env(safe-area-inset-top)) 20px 44px}
-h1{font-size:36px;letter-spacing:-1.6px;margin:8px 0}small,output{color:#bbff68;letter-spacing:1px}section,fieldset{background:#161f2d;border:1px solid #25364c;border-radius:24px;margin:16px 0;padding:20px}
-button,input,select{width:100%;font:inherit;border:0;border-radius:13px;padding:14px;background:#29394f;color:inherit;margin:8px 0}
-button{background:#bbff68;color:#111c0a;font-weight:650}button:disabled,fieldset:disabled{opacity:.52}
-input[type=range]{accent-color:#62d7ff;padding:4px 0}p{color:#adc0d7;line-height:1.45;margin:10px 0}
-output{float:right}#symbol{float:right;font-size:60px;color:#62d7ff}label{display:block;margin-top:10px}
-button[aria-pressed=true]{background:#ffab92}button,select{min-height:56px}
-:focus-visible{outline:3px solid #62d7ff;outline-offset:3px}
-#toggle{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-height:84px;font-size:1.25rem}
-textarea{background:#0b1019;color:#fff;width:100%;padding:12px;font:inherit;border:1px solid #62d7ff;border-radius:10px;min-height:112px}
-#delivery:empty,#transcript:empty{display:none}
-#transcript{overflow-wrap:anywhere}
-body.connected #connection{display:none}
-body.connected #status{color:#bbff68}
-#disconnect{background:#29394f;color:white}
-summary{padding:16px 0;cursor:pointer}
-</style></head><body>
-<div id="symbol" aria-hidden="true">❖</div><small>ESP32 • C6</small><h1>Cube Link STT</h1>
+<meta name="theme-color" content="#060a13">
+<link rel="stylesheet" href="/theme.css">
+</head><body>
+<header>
+<img src="/cube-mark.svg" width="55" height="55" alt="">
+<h1><img id="wordmark" src="/cube-logo.svg" alt="Cube Link"><span>Cube Link</span> <b>STT</b></h1>
+</header>
+<div class="signal">
 <p id="status" role="status">Ready to pair</p>
 <p id="linkInfo" role="status" hidden></p>
-<details id="wifiPanel" hidden><summary>Set up cube Wi-Fi</summary>
-<p>Use a 2.4 GHz personal network. Bluetooth stays available when you move. Saving replaces the previous network.</p>
-<fieldset id="wifiFields">
-<label>Network name<input id="ssid" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="32"></label>
-<label>Password<input type="password" id="wifiPass" autocomplete="new-password" maxlength="63"></label>
-<button id="wifiSave">Save and join</button>
-<button id="wifiForget" style="background:#29394f;color:white">Forget saved network</button>
-</fieldset><p id="wifiResult" role="status"></p></details>
+</div>
 <section id="connection">
-<label>Connection<select id="transport"><option>Bluetooth LE</option><option>Shared Wi-Fi</option><option>Cube hotspot</option></select></label>
+<label><small>Connection</small><select id="transport"><option>Bluetooth LE</option><option>Shared Wi-Fi</option><option>Cube hotspot</option></select></label>
 <p id="help"></p>
 <button id="scan">Scan cube with camera</button>
-<video hidden playsinline muted id="camera" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px"></video>
+<video hidden playsinline muted id="camera"></video>
 <p id="saved"></p>
 <button id="connect">Connect</button></section>
-<section>
+<section id="controls">
 <small>OUTPUT</small>
 <select aria-label="Output" id="output"><option value="computer">Computer keyboard · USB</option><option value="android">Android keyboard</option><option value="visual">Animation only</option></select>
-<p id="route"></p>
 <small id="model" hidden>English · Offline</small>
+<p id="route"></p>
 <div id="live"><button id="toggle" disabled aria-pressed="false">Hold to talk</button>
-<button id="send" disabled style="background:#62d7ff;font-size:1.15rem" aria-label="Full send! Press Enter on the computer"><span aria-hidden="true">🏴‍☠️</span> Full send!</button>
-<button id="clear" style="background:#29394f;color:white">Clear unsent text</button>
+<p id="delivery" role="status"></p>
+<meter id="meter" min="0" max="15" value="0" aria-label="Microphone level"></meter>
+<p id="transcript" aria-live="polite"></p>
+<button id="send" disabled aria-label="Full send! Press Enter on the computer"><span aria-hidden="true">🏴‍☠️</span> Full send!</button>
+<button id="clear" class="secondary">Clear unsent text</button>
 <label id="audioRoute" hidden>Microphone<select id="headset"><option value="auto">Android default</option><option value="bt">Bluetooth headset only</option></select></label>
 <label>Microphone control<select id="talkMode"><option value="hold">Hold to talk</option><option value="tap">Tap to start and stop</option></select></label>
-<p id="delivery" role="status"></p>
-<meter id="meter" min="0" max="15" value="0" style="width:100%" aria-label="Microphone level"></meter>
-<p id="transcript" aria-live="polite"></p>
 <div id="reviewBox" hidden>
 <label>Draft for this computer<textarea id="draft" autocomplete="off" spellcheck="false"></textarea></label>
 <button id="typeDraft">Type draft without Enter</button>
@@ -73,10 +55,19 @@ summary{padding:16px 0;cursor:pointer}
 </details></section>
 <button id="disconnect" hidden>Disconnect cube</button>
 <section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then hold the talk button and release to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Parakeet and Tiny (CC BY 4.0), Cohere Nano (Apache 2.0). INT8 conversions by SPE Labs.</p></section>
+<details id="wifiPanel" hidden><summary>Set up cube Wi-Fi</summary>
+<p>Use a 2.4 GHz personal network. Bluetooth stays available when you move. Saving replaces the previous network.</p>
+<fieldset id="wifiFields">
+<label>Network name<input id="ssid" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="32"></label>
+<label>Password<input type="password" id="wifiPass" autocomplete="new-password" maxlength="63"></label>
+<button id="wifiSave">Save and join</button>
+<button id="wifiForget" class="secondary">Forget saved network</button>
+</fieldset><p id="wifiResult" role="status"></p></details>
 <fieldset id="panel" disabled>
 <small>ANIMATION</small>
 <label>Rotation <output id="rpm">100%</output><input type="range" id="speed" max="200" value="100"></label>
 <label>Voxel intensity <output id="percent">100%</output><input type="range" id="light" value="100"></label>
 <p id="privacy">Phone microphone animates the display with seven frequency bands. USB input takes priority.</p>
 <button id="reset">Reset animation</button></fieldset>
+<label class="appearance">Appearance<select id="skin"><option value="cyber">Cyberpunk</option><option value="classic">Classic</option></select></label>
 <script type="module" src="/main.ts"></script></body></html>
