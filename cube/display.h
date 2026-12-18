@@ -82,7 +82,14 @@ void header(bool online,const String &ssid,bool linked) {
   frame.drawFastHLine(137,58,29,cyan);
   lcd.drawRGBBitmap(0,0,frame.getBuffer(),widthPx,60);
 }
-void footer(uint32_t words,bool ready) {
+void clockLine(int y,time_t now) {
+  char stamp[17];
+  bool synced=formatUTC(now,stamp);
+  label(10,y,synced?stamp:"---- -- -- --:--",synced?white:muted);
+  label(115,y,"UTC",cyan);
+  slashes(142,y,pink);
+}
+void footer(uint32_t words,bool ready,time_t now) {
   frame.fillRect(0,0,widthPx,60,base);
   frame.drawFastHLine(6,1,160,rail);
   frame.drawFastHLine(6,1,29,pink);
@@ -90,10 +97,7 @@ void footer(uint32_t words,bool ready) {
   label(94,10,"WORDS SENT",white);
   label(94,23,ready?"USB READY":"USB OFF",ready?mint:pink);
   frame.drawFastHLine(8,37,156,rail);
-  label(9,44,"AP",pink);
-  label(27,44,network+5,cyan);
-  label(59,44,password,muted);
-  slashes(144,44,pink);
+  clockLine(44,now);
   lcd.drawRGBBitmap(0,260,frame.getBuffer(),widthPx,60);
 }
 void refresh() {
@@ -111,7 +115,12 @@ void refresh() {
   uint32_t words=wordsSent.load();
   if(!initialized || oldOnline!=online || name!=lastName || oldLinked!=linked)
     header(online,name,linked);
-  if(!initialized || previous!=words || oldReady!=ready) footer(words,ready);
+  static time_t lastMinute=0;
+  time_t seconds=time(nullptr);
+  if(!initialized || previous!=words || oldReady!=ready || seconds/60!=lastMinute) {
+    footer(words,ready,seconds);
+    lastMinute=seconds/60;
+  }
   initialized=true;
   oldOnline=online; oldLinked=linked; lastName=name;
   previous=words; oldReady=ready;
@@ -123,8 +132,8 @@ void pairing() {
   label(97,6,"SCAN TO PAIR",white);
   lcd.drawRGBBitmap(0,0,frame.getBuffer(),widthPx,18);
   frame.fillRect(0,0,widthPx,18,panel);
-  label(18,5,"WI-FI KEY",cyan);
-  label(80,5,password,white);
+  label(17,5,"PAIR VIA BLUETOOTH",cyan);
+  slashes(142,5,pink);
   lcd.drawRGBBitmap(0,138,frame.getBuffer(),widthPx,18);
 }
 }

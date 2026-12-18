@@ -59,6 +59,11 @@ void updateNetwork() {
     retry=millis();
   }
   bool online=WiFi.status()==WL_CONNECTED;
+  static bool ntpStarted=false;
+  if(online && !ntpStarted) {
+    configTime(0,0,"pool.ntp.org","time.cloudflare.com");
+    ntpStarted=true;
+  }
   if(saved && !online && millis()-retry>30000) {
     retry=millis();
     WiFi.reconnect();

@@ -12,13 +12,13 @@ Android and iPhone use the cube’s pixel wordmark, cyan controls and magenta ac
 
 1. Install the [firmware](#firmware) for your exact board. Skip this step if the board is already running the current version. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
 2. Open **Cube Link STT**. Choose Bluetooth LE, tap **Scan cube with camera**, and allow camera and nearby device access. Center the entire white square. The app looks for the matching board and authenticates automatically. Images are processed locally.
-3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. For Wi-Fi, join the displayed Cube network using the Wi-Fi password shown on the LCD, stay connected without internet, select **Cube hotspot** and connect. The Wi-Fi password changes on each reboot.
+3. When the display says LINKED, the QR disappears. Tap Connect on subsequent visits. To use the cube’s own hotspot, connect over Bluetooth and open **Set up cube Wi-Fi**. Tap **Show cube hotspot password for 15 seconds** in private. Join the indicated Cube network in phone settings, stay connected without internet, then choose **Cube hotspot** and connect. The password changes on reboot.
 4. Hold BOOT on the running board for five seconds and release to forget the phone and saved network and generate a fresh code. Do this if you lose the phone or reinstall the app. A phone saves one cube at a time. Pairing another replaces the saved entry. Version 1 control codes are incompatible.
 5. Set rotation from stationary to double speed and adjust voxel intensity. Hold the microphone button for audio-reactive movement. Reset animation resets both sliders.
 
 ## Display
 
-Firmware 3.5.2 puts USB at the bottom. The top panel shows **PAIRED** when an owner is saved and **LINKED** when recent authenticated controls have arrived. Wi-Fi shows the connected network or **NOT CONNECTED**. Bluetooth works independently. The bottom line shows the Cube hotspot suffix and its temporary password. Keep it out of public photos.
+Firmware 3.8 keeps USB at the bottom. The top panel shows **PAIRED** when an owner is saved and **LINKED** when recent authenticated controls have arrived. Wi-Fi shows the connected network or **NOT CONNECTED**. Bluetooth works independently. The bottom line shows UTC to the minute, for example `2026-12-18 21:05 UTC`. After power-up, dashes appear until the paired app connects or the cube reaches an internet time server over Wi-Fi. Bluetooth time sync works offline. The cube keeps time while powered.
 
 **WORDS SENT** counts space-separated words containing letters or digits since power-on. The board counts accepted USB serial lines on C6 or queued keyboard output on S3. It cannot verify the receiving application or track later edits. **USB READY** means the C6 receiver is responding or the S3 keyboard has enumerated.
 
@@ -154,7 +154,7 @@ Download the matching **C6** or **S3** merged image from [Releases](https://gith
 ```sh
 esptool --port /dev/ttyACM0 read-mac
 esptool --chip esp32c6 --port /dev/ttyACM0 read-flash 0 0x800000 backup-c6.bin
-esptool --chip esp32c6 --port /dev/ttyACM0 write-flash 0x0 Cube-Link-STT-3.5.2-C6-LCD-1.47.bin
+esptool --chip esp32c6 --port /dev/ttyACM0 write-flash 0x0 Cube-Link-STT-3.8.0-C6-LCD-1.47.bin
 ```
 
 For the 16 MB S3, use `esp32s3`, a backup length of `0x1000000`, a separate backup filename and the **S3** image. Keep backups private. Reconnect the board after flashing and [pair your phone](#pair-a-phone).

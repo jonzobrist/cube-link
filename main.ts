@@ -5,7 +5,7 @@ import { BleClient } from '@capacitor-community/bluetooth-le'
 import {SecureStoragePlugin as store} from 'capacitor-secure-storage-plugin'
 import {bytesToHex,hexToBytes} from '@noble/hashes/utils'
 import {scan} from './camera'
-import { packet, sign, spectrum, textFrame, textBlock, networkBytes, networkFrame, printable } from './protocol.js'
+import { utcPacket, hotspotKey, packet, sign, spectrum, textFrame, textBlock, networkBytes, networkFrame, printable } from './protocol.js'
 
 const service = '2bdc5040-0698-4264-a0dc-1114db55cb12'
 const characteristic = '2bdc5041-0698-4264-a0dc-1114db55cb12'
@@ -22,7 +22,7 @@ let mic:MediaStream|undefined, context:AudioContext|undefined, analyser:Analyser
 const samples = new Uint8Array(256)
 function help() {
   el('help').textContent = transport.selectedIndex===1 ? 'Join the same Wi-Fi as your cube. Set up its network over Bluetooth first. If unavailable, Connect tries Bluetooth.' : transport.selectedIndex===2 ?
-    'Join Cube-XXXX in Wi-Fi settings with the Wi-Fi password on the screen. Stay connected without internet.' :
+    'Join Cube-XXXX in Wi-Fi settings with the password from Set up cube Wi-Fi over Bluetooth. Stay connected without internet.' :
     'Scan the code below the cube. Keep other cameras away until pairing finishes.'
 }
 transport.onchange = help
@@ -505,7 +505,15 @@ async function authenticate(check:()=>void) {
 }
 async function write(check?:()=>void) {
   const current=epoch
-  const n=await nonce()
+  let n=await nonce()
+  const clock=check && n[1]===67 && n[2]===76 && n[3]===53 && utcPacket()
+  if(clock && owner && n[0]===1) {
+    check?.()
+    if(document.hidden || current!==epoch) throw Error("Connection interrupted")
+    await exchange(sign(owner.key,n,clock))
+    check?.()
+    n=await nonce()
+  }
   check?.()
   if(document.hidden || current!==epoch) throw Error("Connection interrupted")
   if(!owner || n[0]!==1) throw Error('Scan the new pairing code.')
@@ -523,6 +531,7 @@ function closeLink(reason:string) {
   return closing
 }
 async function releaseLink(reason:string) {
+  hideKey()
   connect.disabled=true
   active = false
   el('wifiPanel').hidden=el('linkInfo').hidden=true
@@ -616,6 +625,7 @@ async function resumeLink() {
   await openLink(true)
 }
 document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) hideKey()
   if(document.hidden) {
     scanning?.abort()
     if(!active && pirate()) {
@@ -632,7 +642,7 @@ async function sendLine(line:string) {
   const run=generation
   const current=owner!
   let n=await nonce()
-  const modern=n[1]===67 && n[2]===76 && n[3]===52
+  const modern=n[1]===67 && n[2]===76 && (n[3]===52 || n[3]===53)
   let lastLevel=Date.now()
   async function frame(body:Uint8Array,more:boolean) {
     if(run!==generation || !active || document.hidden || current!==owner) throw Error('Disconnected')
@@ -727,3 +737,22 @@ async function provision(forget:boolean) {
 }
 el('wifiSave').onclick=()=>void provision(false)
 el('wifiForget').onclick=()=>void provision(true)
+
+let reveal=0
+function hideKey() {
+  reveal++
+  el('hotspotKey').textContent=''
+}
+el('wifiPanel').ontoggle=hideKey
+el('showHotspot').onclick=async()=>{
+  if(!active || !device || !owner || busy || provisioning || live) return
+  const request=++reveal, key=owner.key
+  try {
+    const data=await BleClient.read(device,service,service.replace('5040','5044'))
+    if(request!==reveal || document.hidden) return
+    el('hotspotKey').textContent=owner.name+' · '+hotspotKey(key,bytes(data))
+    setTimeout(()=>{if(request===reveal) hideKey()},15000)
+  } catch {
+    if(request===reveal) el('hotspotKey').textContent='Check Bluetooth and cube firmware 3.8 or later.'
+  }
+}

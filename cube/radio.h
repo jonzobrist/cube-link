@@ -1,4 +1,6 @@
 #include <WiFi.h>
+#include <sys/time.h>
+#include "utc.h"
 #include <WebServer.h>
 #include <NimBLEDevice.h>
 #include <Preferences.h>
@@ -17,7 +19,7 @@ uint8_t secret[16], challenge[16];
 constexpr char serviceId[] = "2bdc5040-0698-4264-a0dc-1114db55cb12";
 constexpr char controlId[] = "2bdc5041-0698-4264-a0dc-1114db55cb12";
 constexpr char nonceId[] = "2bdc5042-0698-4264-a0dc-1114db55cb12";
-NimBLECharacteristic *nonceChar;
+NimBLECharacteristic *nonceChar,*hotspotChar;
 
 String hexBytes(const uint8_t *b,int n) {
   String out;
@@ -29,11 +31,11 @@ String hexBytes(const uint8_t *b,int n) {
   return out;
 }
 
-bool mac(uint8_t domain,const uint8_t *body,uint8_t *out,size_t size=4) {
+bool mac(uint8_t domain,const uint8_t *body,uint8_t *out,size_t size=4,const uint8_t *salt=nullptr) {
   uint8_t data[17+161], digest[32];
   if(size>161) return false;
   data[0]=domain;
-  memcpy(data+1,challenge,16);
+  memcpy(data+1,salt?salt:challenge,16);
   memcpy(data+17,body,size);
   psa_key_attributes_t attr=PSA_KEY_ATTRIBUTES_INIT;
   psa_set_key_type(&attr,PSA_KEY_TYPE_HMAC);
@@ -47,6 +49,20 @@ bool mac(uint8_t domain,const uint8_t *body,uint8_t *out,size_t size=4) {
   if(result!=PSA_SUCCESS || len!=32) return false;
   memcpy(out,digest,16);
   return true;
+}
+
+// Expose only a masked, per-boot random hotspot key to the paired phone.
+// 12 random salt bytes and 6 key bytes fit the minimum BLE payload.
+void shareHotspot() {
+  uint8_t salt[16]={}, packet[18], pad[16], body[4]={};
+  esp_fill_random(salt,12);
+  if(!mac(7,body,pad,4,salt)) return;
+  memcpy(packet,salt,12);
+  for(int i=0;i<6;i++) {
+    char pair[3]={password[2*i],password[2*i+1],0};
+    packet[12+i]=strtoul(pair,nullptr,16)^pad[i];
+  }
+  hotspotChar->setValue(packet,sizeof packet);
 }
 
 // The receiver periodically announces itself. Only complete printable lines
@@ -132,7 +148,7 @@ bool usbText(const uint8_t *msg,size_t size) {
 void rotateNonce() {
   esp_fill_random(challenge,16);
   challenge[0]=paired ? 1 : 0;
-  if(paired) { challenge[1]=0x43; challenge[2]=0x4c; challenge[3]=0x34; }
+  if(paired) { challenge[1]=0x43; challenge[2]=0x4c; challenge[3]=0x35; }
   nonceChar->setValue(challenge,16);
 }
 
@@ -151,8 +167,15 @@ bool command(const uint8_t *msg,size_t len,uint8_t *reply,bool ble=false) {
     uint8_t owner[16];
     if(!mac(3,msg,owner) || prefs.putBytes("owner",owner,16)!=16) return false;
     memcpy(secret,owner,16);
+    shareHotspot();
     paired=true;
   } else {
+    if(clockPacket(msg)) {
+      struct timeval now={time_t(clockSeconds(msg)),0};
+      if(settimeofday(&now,nullptr)!=0) return false;
+      rotateNonce();
+      return true;
+    }
     if(ble && msg[0]>=0xd0 && msg[0]<=0xf1) {
       if(!provision(msg)) return false;
       rotateNonce();
@@ -240,6 +263,8 @@ void startRadio() {
   server->advertiseOnDisconnect(true);
   auto svc=server->createService(serviceId);
   nonceChar=svc->createCharacteristic(nonceId,NIMBLE_PROPERTY::READ,16);
+  hotspotChar=svc->createCharacteristic("2bdc5044-0698-4264-a0dc-1114db55cb12",NIMBLE_PROPERTY::READ,18);
+  if(paired) shareHotspot();
   wifiStatus=svc->createCharacteristic("2bdc5043-0698-4264-a0dc-1114db55cb12",NIMBLE_PROPERTY::READ,2);
   updateNetwork();
   rotateNonce();

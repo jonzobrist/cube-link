@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.7.0/Cube-Link-STT-3.7.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
+  <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.8.0/Cube-Link-STT-3.8.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
   <a href="https://github.com/jonzobrist/cube-link/releases/latest">Firmware &amp; receivers</a> &nbsp; · &nbsp;
   <a href="docs/guide.md">Setup guide</a> &nbsp; · &nbsp;
   <a href="PLAN.md">Roadmap</a> &nbsp; · &nbsp;
@@ -48,7 +48,7 @@ The display can say **LINKED** and **WI-FI NOT CONNECTED** at the same time. Tha
 ## First words in five steps
 
 1. **Check the board.** Plug it into the computer with a USB data cable. New board? Follow the [first-flash guide](docs/guide.md#first-installation-from-a-release). Choose the exact board image. Flashing a merged image erases the saved pairing and network.
-2. **Install [Cube Link STT for Android](https://github.com/jonzobrist/cube-link/releases/download/v3.7.0/Cube-Link-STT-3.7.0.apk).** Choose **Bluetooth LE** and **Scan cube with camera**. Center the QR code below the animation. Keep that code private. Already paired? Tap **Connect**.
+2. **Install [Cube Link STT for Android](https://github.com/jonzobrist/cube-link/releases/download/v3.8.0/Cube-Link-STT-3.8.0.apk).** Choose **Bluetooth LE** and **Scan cube with camera**. Center the QR code below the animation. Keep that code private. Already paired? Tap **Connect**.
 3. **Start the [desktop receiver](#desktop-receivers) on C6.** Wait for **USB READY**. On S3, use the native USB port and a US keyboard layout with Caps Lock off.
 4. **Open a blank document.** Click in it, choose **Computer keyboard · USB** on the phone, then hold **Hold to talk**. Say “The quick brown fox jumps over the lazy dog.” Release and watch the line appear.
 5. **Try 🏴‍☠️ Full send!** It waits for queued text and sends one Enter. Saying “enter” just dictates the word.
@@ -62,8 +62,8 @@ The C6 exposes USB serial. Its receiver converts complete phrases into keystroke
 
 | Computer | Installation |
 | --- | --- |
-| [Windows 10/11](https://github.com/jonzobrist/cube-link/releases/download/v3.7.0/Cube-Link-STT-Windows.exe) | Open the EXE, select the cube’s port and click **Start typing**. Test in a regular Notepad window. |
-| [macOS 12+](https://github.com/jonzobrist/cube-link/releases/download/v3.7.0/Cube-Link-STT-macOS.zip) | Unzip, move to Applications, grant Accessibility access, select the port and click **Start typing**. |
+| [Windows 10/11](https://github.com/jonzobrist/cube-link/releases/download/v3.8.0/Cube-Link-STT-Windows.exe) | Open the EXE, select the cube’s port and click **Start typing**. Test in a regular Notepad window. |
+| [macOS 12+](https://github.com/jonzobrist/cube-link/releases/download/v3.8.0/Cube-Link-STT-macOS.zip) | Unzip, move to Applications, grant Accessibility access, select the port and click **Start typing**. |
 | [Linux / Wayland](docs/guide.md#esp32-c6-receiver-on-linux-wayland) | Install Python 3 and `wtype`, then run the [installer](desktop/install.sh) with the board’s path under `/dev/serial/by-id/`. |
 
 The Windows build is unsigned. The Mac build is ad hoc signed and hasn't been notarized. See the [receiver guide](docs/guide.md#esp32-c6-receiver-on-windows-and-mac) for permissions and source builds.
@@ -113,7 +113,9 @@ Open **Offline speech model** to choose a model for both Android input modes. Do
 
 ### Pairing and privacy
 
-The QR code contains a setup secret. The first successful pairing binds the phone to the board. Hold **BOOT** for five seconds while running to forget the phone and saved Wi-Fi. Keep the QR code, the hotspot password on the bottom of the display and firmware backups private.
+The paired display shows the Wi-Fi network at the top and a 24-hour UTC clock at the bottom. The paired app sets the time even offline. To see the hotspot password briefly, open **Set up cube Wi-Fi** over Bluetooth.
+
+The QR code contains a setup secret. The first successful pairing binds the phone to the board. Hold **BOOT** for five seconds while running to forget the phone and saved Wi-Fi. Keep the QR code, the temporary hotspot password and firmware backups private.
 
 The [pairing protocol](docs/guide.md#pairing-model) authenticates commands and masks wireless text fragments. USB carries plaintext. The board stores credentials in ordinary flash. The custom protocol has not been independently audited.
 

@@ -105,3 +105,12 @@ assert.equal((await sail('Please send the report by Friday.',2,'Bitte senden Sie
 assert.equal((await sail('Good morning.',3,'Good morning, matey.')).text,'Ahoy, me hearties! Good morning, matey. Arrr!')
 assert.equal((await sail('Hello friend.',2,'')).text,'Ahoy matey.')
 assert.equal((await sail('Bring 3.14 coins.',2,'Bring 3.14 coins, matey.')).text,'Bring 3.14 coins, matey.')
+
+import {utcPacket,hotspotKey} from './protocol.js'
+assert.equal(Buffer.from(utcPacket(Date.UTC(2026,11,18))).readUInt32BE(),1797552000)
+assert.equal(utcPacket(0),null)
+const salt=Buffer.alloc(12,0x31)
+const hotspotPad=createHmac('sha256',Buffer.from(key,'hex')).update(Buffer.concat([Buffer.of(7),salt,Buffer.alloc(8)])).digest()
+const masked=Buffer.from('0123456789AB','hex').map((b,i)=>b^hotspotPad[i])
+assert.equal(hotspotKey(key,Buffer.concat([salt,masked])),'0123456789AB')
+assert.throws(()=>hotspotKey(key,salt))

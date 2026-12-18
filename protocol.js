@@ -78,3 +78,14 @@ export function networkFrame(key,nonce,data,index) {
   const mask=hmac(sha256,hexToBytes(key),concatBytes(Uint8Array.of(6),nonce,Uint8Array.of(op,0,0,0)))
   return Uint8Array.of(op,...data.slice(3*index,3*index+3).map((v,i)=>v^mask[i]))
 }
+
+export function utcPacket(ms=Date.now()) {
+  const t=Math.floor(ms/1000)
+  if(!(t>=0x60000000 && t<0xa0000000)) return null
+  return Uint8Array.of(t>>>24,t>>>16,t>>>8,t)
+}
+export function hotspotKey(key,packet) {
+  if(packet.length!==18) throw Error('Missing hotspot key')
+  const pad=hmac(sha256,hexToBytes(key),concatBytes(Uint8Array.of(7),packet.slice(0,12),new Uint8Array(8)))
+  return bytesToHex(packet.slice(12).map((b,i)=>b^pad[i])).toUpperCase()
+}

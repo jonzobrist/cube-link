@@ -35,11 +35,18 @@ final class CubeStream extends BluetoothGattCallback {
                 BluetoothGattCharacteristic nonce=service.getCharacteristic(uuid(2)), control=service.getCharacteristic(uuid(1));
                 Mac mac=Mac.getInstance("HmacSHA256");
                 mac.init(new SecretKeySpec(unhex(owner.getString("key")),"HmacSHA256"));
+                boolean synced=false;
                 while(!closed) {
                     byte[] body=latest.take();
                     if(!gatt.readCharacteristic(nonce)) break;
                     byte[] challenge=await();
                     if(challenge.length!=16 || challenge[0]!=1) break;
+                    if(!synced && challenge[1]==67 && challenge[2]==76 && challenge[3]==53) {
+                        long t=System.currentTimeMillis()/1000;
+                        if(t>=0x60000000L && t<0xa0000000L)
+                            body=new byte[]{(byte)(t>>>24),(byte)(t>>>16),(byte)(t>>>8),(byte)t};
+                        synced=true;
+                    }
                     byte[] packet=Arrays.copyOf(body,20);
                     System.arraycopy(tag(mac,1,challenge,body),0,packet,4,16);
                     control.setValue(packet);
