@@ -1,0 +1,9 @@
+Cube Link Pirate pack v1
+Original fine-tune by KafeisM, based on T5-small.
+https://huggingface.co/KafeisM/t5-small-pirate-style/tree/1f5105bfa8b18111d0d5de71c7247cc8aeaf9a1f
+https://huggingface.co/google-t5/t5-small
+Training dataset https://huggingface.co/datasets/KafeisM/pirate-speak-dataset
+Licensed under Apache 2.0. See pirate-apache-2.0.txt.
+Cube Link converted matrix weights to per-row INT8, retained floating-point
+normalization and position bias, and packaged printable ASCII tokenizer pieces.
+The resulting pack is for local English text rewriting, not speech recognition.

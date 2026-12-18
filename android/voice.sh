@@ -20,3 +20,5 @@ flags=(-O3 -fPIC -I"$tmp/src")
 "$cc" "${flags[@]}" -march=armv8.2-a+dotprod -DTSTT_KNAME=tstt_kernels_dotprod -c "$tmp/src/kernels_arm64_sdot.c" -o "$tmp/dot.o"
 "$cc" "${flags[@]}" -march=armv8.2-a+dotprod+fp16 -DTSTT_KNAME=tstt_kernels_fp16 -c "$tmp/src/kernels_arm64_fp16.c" -o "$tmp/fp16.o"
 "$cc" "${flags[@]}" -shared -Wl,-z,max-page-size=16384 -Wl,--no-undefined -DTSTT_DISPATCH_ARM64 -DTSTT_COHERE voice.c "$tmp"/src/{frontend,model,wav,dispatch,threads}.c "$tmp"/{neon,dot,fp16}.o -lm -o app/src/main/jniLibs/arm64-v8a/libvoice.so
+# Optional local text style transfer. The model is downloaded separately.
+bash pirate/build.sh
