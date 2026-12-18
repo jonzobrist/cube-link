@@ -30,6 +30,7 @@ enum Models {
     static JSObject status(Context c) {
         JSObject o=new JSObject();
         o.put("active",active(c).label);
+        o.put("pirate",Pirate.ready(c));
         o.put("choice",prefs(c).getString("choice","auto"));
         o.put("result",prefs(c).getString("result",""));
         for(Models m:values()) o.put(m.name(),m.ready(c));
@@ -37,14 +38,16 @@ enum Models {
     }
     interface Progress {void update(int percent);}
     synchronized File install(Context c,Progress progress) throws Exception {
-        File dest=file(c);
+        URL url=this==parakeet?null:new URL("https://github.com/spelabs-ai/tstt/releases/download/v0.3.0/"+asset+".q8.tstt");
+        return download(c,file(c),url,size,hash,progress);
+    }
+    static File download(Context c, File dest, URL url, long size, String hash, Progress progress) throws Exception {
         if(dest.length()==size) return dest;
         if(dest.getParentFile().getUsableSpace()<size+32000000) throw new IOException("Free up storage and try again.");
         File tmp=new File(dest+".part");
         HttpURLConnection conn=null;
         try {
-            if(this!=parakeet) {
-                URL url=new URL("https://github.com/spelabs-ai/tstt/releases/download/v0.3.0/"+asset+".q8.tstt");
+            if(url!=null) {
                 conn=(HttpURLConnection)url.openConnection();
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(30000);

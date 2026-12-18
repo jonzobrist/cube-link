@@ -1,3 +1,4 @@
+import {pirateDraft} from './pirate.js'
 import {bindTalk} from './hold.js'
 import { CapacitorHttp, Capacitor, registerPlugin } from '@capacitor/core'
 import { BleClient } from '@capacitor-community/bluetooth-le'
@@ -29,6 +30,7 @@ help()
 
 const android=Capacitor.getPlatform()==='android'
 const setup=registerPlugin<{
+  pirate(opts:{install?:boolean,text?:string}):Promise<{text?:string}>,
   skin(opts:{cyber:boolean}):Promise<void>,
   models(opts:{choice?:string}):Promise<ModelState>,
   enable():Promise<void>,choose():Promise<void>,
@@ -47,12 +49,14 @@ skin.onchange=()=>{
   applySkin()
 }
 applySkin()
-type ModelState={active:string,choice:string,result:string,cohere:boolean,tiny:boolean}
+type ModelState={pirate:boolean,active:string,choice:string,result:string,cohere:boolean,tiny:boolean}
 const modelChoice=el('modelChoice') as HTMLSelectElement
 const applyModel=el('applyModel') as HTMLButtonElement
 const modelStatus=el('modelStatus')
 let configuring=false
 function showModels(state:ModelState) {
+  installed=!!state.pirate
+  updatePirate()
   el('models').hidden=false
   el('model').textContent=state.active+' · English · Offline'
   modelChoice.value=state.choice
@@ -82,7 +86,58 @@ const pause=el('pause') as HTMLSelectElement
 const review=el('review') as HTMLSelectElement
 const draft=el('draft') as HTMLTextAreaElement
 const typeDraft=el('typeDraft') as HTMLButtonElement
-const reviewing=()=>android && output.value==='computer' && review.value==='review'
+const pirateOn=el('pirateOn') as HTMLInputElement
+const pirateRange=el('pirateRange') as HTMLInputElement
+const pirateInstall=el('pirateInstall') as HTMLButtonElement
+const rewriteDraft=el('rewriteDraft') as HTMLButtonElement
+const restoreDraft=el('restoreDraft') as HTMLButtonElement
+const pirateStatus=el('pirateStatus')
+let installed=false, rewriting=false, original='', pirateJob=0, freshSpeech=false
+const pirate=()=>android && output.value==='computer' && installed && pirateOn.checked
+const reviewing=()=>pirate() || (android && output.value==='computer' && review.value==='review')
+function updatePirate() {
+  const label=['','Landlubber','Buccaneer','Captain'][Number(pirateRange.value)]
+  el('pirateLevel').textContent=label
+  pirateRange.setAttribute('aria-valuetext',label)
+  el('pirateSummary').textContent='🏴‍☠️ Pirate Mode · '+(pirateOn.checked?label:'Off')
+  pirateInstall.hidden=installed
+  el('pirateOptions').hidden=!installed
+  syncButtons()
+}
+function forgetPirate() {
+  pirateJob++
+  original=''
+  freshSpeech=false
+  rewriting=false
+}
+async function rewrite() {
+  const source=printable(draft.value)
+  if(!pirate() || !source || rewriting || live || draining) return
+  if(source.length>480) {
+    el('delivery').textContent='Draft kept as spoken. Shorten to 480 characters to rewrite.'
+    return
+  }
+  const job=++pirateJob
+  rewriting=true
+  syncButtons()
+  el('delivery').textContent='Rewriting on your phone…'
+  try {
+    const result=await pirateDraft(source,Number(pirateRange.value),async(line:string)=>{
+      if(job!==pirateJob || document.hidden) throw Error()
+      return printable((await setup.pirate({text:line})).text ?? '')
+    })
+    if(job!==pirateJob || document.hidden || !result.text) return
+    if(!original) original=source
+    draft.value=result.text
+    el('transcript').textContent='Original · '+original
+    el('delivery').textContent=result.fallback?'Used lighter wording for uncertain lines. Review before typing.':'Review your pirate draft before typing.'
+  } catch {
+    if(job===pirateJob) el('delivery').textContent='Rewrite failed. Your original draft is unchanged.'
+  } finally {
+    if(job===pirateJob) {rewriting=false;syncButtons()}
+  }
+}
+
 const talkMode=el('talkMode') as HTMLSelectElement
 const hold=()=>talkMode.value==='hold'
 for(const field of [pause,review,talkMode]) {
@@ -99,7 +154,8 @@ function enqueue(text:string) {
 draft.oninput=syncButtons
 typeDraft.onclick=()=>{
   const text=printable(draft.value)
-  if(!text || !active || live || draining || phrases.length) return
+  if(!text || !active || rewriting || live || draining || phrases.length) return
+  forgetPirate()
   enqueue(text)
   el('transcript').textContent=text
   draft.value=''
@@ -111,20 +167,30 @@ function syncButtons() {
   el('model').hidden=!android
   el('speechSettings').hidden=!android || output.value!=='computer'
   el('reviewBox').hidden=!reviewing()
-  const locked=provisioning || starting || live || draining || sendRequested || !!phrases.length
+  el('piratePanel').hidden=!android || output.value!=='computer'
+  el('pirateTools').hidden=!pirate()
+  const locked=rewriting || provisioning || starting || live || draining || sendRequested || !!phrases.length
+  pirateInstall.disabled=locked || configuring
+  pirateOn.disabled=locked || configuring || !!draft.value
+  el('pirateDemo').hidden=!pirate() || locked || !!draft.value
+  pirateRange.disabled=locked || configuring
+  rewriteDraft.disabled=locked || !printable(draft.value)
+  restoreDraft.disabled=locked || !original
   wifiFields.disabled=locked
   headset.disabled=locked
   modelChoice.disabled=applyModel.disabled=locked || configuring
   pause.disabled=locked
-  review.disabled=locked || !!draft.value
+  el('deliveryMode').hidden=pirate()
+  review.disabled=pirate() || locked || !!draft.value
   draft.readOnly=locked
   typeDraft.disabled=!active || locked || !printable(draft.value)
-  if(reviewing()) el('route').textContent='Dictate, stop the microphone, then check your draft before typing.'
+  if(pirate()) el('route').textContent="Pirate Mode · Release to preview. Check the draft before typing."
+  else if(reviewing()) el('route').textContent='Dictate, stop the microphone, then check your draft before typing.'
   else if(output.value==='computer') el('route').textContent='Focus the USB computer’s text field. Speech types after a pause.'
   send.hidden=!android || output.value!=='computer'
-  send.disabled=(reviewing() && (live || !!draft.value || !!phrases.length)) || starting || !active || sendRequested || draining
+  send.disabled=rewriting || (reviewing() && (live || !!draft.value || !!phrases.length)) || starting || !active || sendRequested || draining
   talkMode.disabled=locked
-  toggle.disabled=provisioning || configuring || (!hold() && starting) || !active || sendRequested || draining
+  toggle.disabled=rewriting || (pirate() && !!draft.value && !live) || provisioning || configuring || (!hold() && starting) || !active || sendRequested || draining
   const label=draining?'Finishing…':live?(hold()?'Release to finish':'Turn off microphone'):
     starting?'Opening microphone…':hold()?'Hold to talk':'Turn on microphone'
   if(toggle.textContent!==label) toggle.textContent=label
@@ -137,7 +203,7 @@ async function finishCapture() {
   if(android) await setup.stop({discard:false})
 }
 send.onclick=async()=>{
-  if(!active || sendRequested || draining) return
+  if(send.disabled || !active || sendRequested || draining) return
   sendRequested=true
   syncButtons()
   el('delivery').textContent='Finishing dictation…'
@@ -156,6 +222,7 @@ function resetAudio() {
   mic=context=analyser=undefined
 }
 function stopMic() {
+  forgetPirate()
   generation++
   if(android) void setup.stop({discard:true})
   draining=sendRequested=false
@@ -181,6 +248,47 @@ function showOutput() {
 }
 output.onchange=showOutput
 if(android) {
+  pirateRange.value=localStorage.getItem('pirate-intensity') || '2'
+  pirateOn.onchange=()=>{
+    if(!pirateOn.checked && original) {
+      forgetPirate()
+      el('transcript').textContent=''
+    }
+    pirateStatus.textContent=pirateOn.checked?'Review is required. Clear or type the draft to record again.':''
+    updatePirate()
+  }
+  pirateRange.oninput=()=>{
+    localStorage.setItem('pirate-intensity',pirateRange.value)
+    updatePirate()
+  }
+  rewriteDraft.onclick=()=>void rewrite()
+  el('pirateDemo').onclick=()=>{
+    if(!pirate() || draft.value || live || draining || rewriting) return
+    draft.value='Hello friend, can you help me?'
+    void rewrite()
+  }
+  restoreDraft.onclick=()=>{
+    if(!original || rewriting) return
+    draft.value=original
+    original=''
+    el('transcript').textContent=''
+    el('delivery').textContent='Original restored.'
+    syncButtons()
+  }
+  void setup.addListener('pirateDownload',({percent})=>{
+    pirateStatus.textContent=percent===100?'Verifying pack…':'Downloading '+percent+'%'
+  })
+  pirateInstall.onclick=async()=>{
+    configuring=true
+    syncButtons()
+    pirateStatus.textContent='Downloading pirate model…'
+    try {
+      await setup.pirate({install:true})
+      installed=true
+      pirateStatus.textContent='Installed. Enable Pirate Mode to try it.'
+    } catch {pirateStatus.textContent='Download failed. Check internet and storage, then retry.'}
+    finally {configuring=false;updatePirate()}
+  }
   el('audioRoute').hidden=false
   headset.value=localStorage.getItem('headset')==='bt'?'bt':'auto'
   headset.onchange=()=>localStorage.setItem('headset',headset.value)
@@ -206,7 +314,14 @@ if(android) {
     for(let i=0;i<7;i++) max=Math.max(max,(packed>>>(4*i))&15)
     meter.value=max
   })
-  void setup.addListener('drained',()=>{draining=false;syncButtons()})
+  void setup.addListener('drained',()=>{
+    draining=false
+    if(pirate() && freshSpeech && active && !document.hidden) {
+      freshSpeech=false
+      void rewrite()
+    }
+    syncButtons()
+  })
   void setup.addListener('failed',()=>{stopMic();el('status').textContent='Microphone interrupted'})
   void setup.addListener('phrase',({text,error})=>{
     if((!live && !draining) || !active || document.hidden || output.value!=='computer') return
@@ -215,6 +330,7 @@ if(android) {
     const line=printable(text)
     if(!line) return
     if(reviewing()) {
+      if(pirate()) freshSpeech=true
       draft.value=(draft.value+' '+line).trim()
       el('delivery').textContent='Draft updated.'
       syncButtons()
@@ -233,7 +349,7 @@ if(android) {
 }
 showOutput()
 async function changeMic(press?:AbortSignal) {
-  if(provisioning || configuring || starting || draining || sendRequested) return
+  if(rewriting || (pirate() && draft.value && !live) || provisioning || configuring || starting || draining || sendRequested) return
   if(!active) {el('status').textContent='Connect your cube first.';return}
   const run=generation
   starting=true
@@ -502,6 +618,12 @@ async function resumeLink() {
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden) {
     scanning?.abort()
+    if(!active && pirate()) {
+      forgetPirate()
+      draft.value=''
+      el('transcript').textContent=el('delivery').textContent=''
+      syncButtons()
+    }
     if(active && owner && !candidate) resume={owner,transport:transport.selectedIndex}
     if(active || connecting) void closeLink('Disconnected while in background')
   } else void resumeLink()

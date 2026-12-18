@@ -26,6 +26,10 @@ Copyright (c) 2026 SPE Labs. See the [upstream MIT license](https://github.com/s
 
 See [SPE Labs’ conversion notes](https://github.com/spelabs-ai/tstt/blob/e4b3532156410f89113f1e747192b065ac9b84c3/docs/MODELS.md) and the [Android notices](android/NOTICE.txt) for more detail.
 
+## Pirate Mode
+
+Thanks to [KafeisM](https://huggingface.co/KafeisM/t5-small-pirate-style) for fine-tuning [T5-small](https://huggingface.co/google-t5/t5-small) on [English and pirate sentence pairs](https://huggingface.co/datasets/KafeisM/pirate-speak-dataset). Cube Link uses this optional model to rewrite English text after transcription. We converted its matrices to INT8 and packaged the printable ASCII vocabulary for a [local Android decoder](android/pirate/t5.cpp). See the [notice](android/pirate/NOTICE.txt), [Apache 2.0 license](public/licenses/pirate-apache-2.0.txt) and [pack converter](android/pirate/convert.py).
+
 ## Typography
 
 Thanks to the creators of [Orbitron](public/licenses/orbitron.txt) and [Space Grotesk](public/licenses/space-grotesk.txt). Both fonts ship with the mobile interface under the SIL Open Font License.

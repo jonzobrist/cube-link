@@ -16,6 +16,26 @@ public class KeyboardPlugin extends Plugin {
             .putBoolean("cyber",call.getBoolean("cyber",true)).apply();
         call.resolve();
     }
+    @PluginMethod public void pirate(PluginCall call) {
+        if(capture) {call.reject("Finish speaking first.");return;}
+        speech.execute(()->{
+            try {
+                JSObject result=new JSObject();
+                if(call.getBoolean("install",false)) {
+                    Pirate.install(getContext(),percent->{
+                        JSObject progress=new JSObject();
+                        progress.put("percent",percent);
+                        notifyListeners("pirateDownload",progress);
+                    });
+                } else {
+                    result.put("text",Pirate.translate(getContext(),call.getString("text","")));
+                }
+                call.resolve(result);
+            } catch(Exception|LinkageError error) {
+                call.reject("Pirate Mode unavailable. Check the model download and try again.");
+            }
+        });
+    }
     @PluginMethod public void models(PluginCall call) {
         String choice=call.getString("choice");
         if(choice==null) {call.resolve(Models.status(getContext()));return;}

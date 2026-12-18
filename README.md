@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.6.0/Cube-Link-STT-3.6.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
+  <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.7.0/Cube-Link-STT-3.7.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
   <a href="https://github.com/jonzobrist/cube-link/releases/latest">Firmware &amp; receivers</a> &nbsp; · &nbsp;
   <a href="docs/guide.md">Setup guide</a> &nbsp; · &nbsp;
   <a href="PLAN.md">Roadmap</a> &nbsp; · &nbsp;
@@ -46,7 +46,7 @@ The display can say **LINKED** and **WI-FI NOT CONNECTED** at the same time. Tha
 ## First words in five steps
 
 1. **Check the board.** Plug it into the computer with a USB data cable. New board? Follow the [first-flash guide](docs/guide.md#first-installation-from-a-release). Choose the exact board image. Flashing a merged image erases the saved pairing and network.
-2. **Install [Cube Link STT for Android](https://github.com/jonzobrist/cube-link/releases/download/v3.6.0/Cube-Link-STT-3.6.0.apk).** Choose **Bluetooth LE** and **Scan cube with camera**. Center the QR code below the animation. Keep that code private. Already paired? Tap **Connect**.
+2. **Install [Cube Link STT for Android](https://github.com/jonzobrist/cube-link/releases/download/v3.7.0/Cube-Link-STT-3.7.0.apk).** Choose **Bluetooth LE** and **Scan cube with camera**. Center the QR code below the animation. Keep that code private. Already paired? Tap **Connect**.
 3. **Start the [desktop receiver](#desktop-receivers) on C6.** Wait for **USB READY**. On S3, use the native USB port and a US keyboard layout with Caps Lock off.
 4. **Open a blank document.** Click in it, choose **Computer keyboard · USB** on the phone, then hold **Hold to talk**. Say “The quick brown fox jumps over the lazy dog.” Release and watch the line appear.
 5. **Try 🏴‍☠️ Full send!** It waits for queued text and sends one Enter. Saying “enter” just dictates the word.
@@ -60,8 +60,8 @@ The C6 exposes USB serial. Its receiver converts complete phrases into keystroke
 
 | Computer | Installation |
 | --- | --- |
-| [Windows 10/11](https://github.com/jonzobrist/cube-link/releases/download/v3.6.0/Cube-Link-STT-Windows.exe) | Open the EXE, select the cube’s port and click **Start typing**. Test in a regular Notepad window. |
-| [macOS 12+](https://github.com/jonzobrist/cube-link/releases/download/v3.6.0/Cube-Link-STT-macOS.zip) | Unzip, move to Applications, grant Accessibility access, select the port and click **Start typing**. |
+| [Windows 10/11](https://github.com/jonzobrist/cube-link/releases/download/v3.7.0/Cube-Link-STT-Windows.exe) | Open the EXE, select the cube’s port and click **Start typing**. Test in a regular Notepad window. |
+| [macOS 12+](https://github.com/jonzobrist/cube-link/releases/download/v3.7.0/Cube-Link-STT-macOS.zip) | Unzip, move to Applications, grant Accessibility access, select the port and click **Start typing**. |
 | [Linux / Wayland](docs/guide.md#esp32-c6-receiver-on-linux-wayland) | Install Python 3 and `wtype`, then run the [installer](desktop/install.sh) with the board’s path under `/dev/serial/by-id/`. |
 
 The Windows build is unsigned. The Mac build is ad hoc signed and hasn't been notarized. See the [receiver guide](docs/guide.md#esp32-c6-receiver-on-windows-and-mac) for permissions and source builds.
@@ -75,6 +75,16 @@ The Windows build is unsigned. The Mac build is ad hoc signed and hasn't been no
 - **Prefer a quieter screen?** Reduce rotation or voxel intensity. Switch between **Cyberpunk** and **Classic** under **Appearance**. The Android keyboard follows the theme when reopened.
 
 If you switch apps while connected, Cube Link tries once to reconnect to that same cube when you return. The mic stays off. Leaving clears drafts, queued text and pending Enter requests. A manual disconnect stays disconnected.
+
+## 🏴‍☠️ Pirate Mode
+
+In the Android controller choose **Computer keyboard · USB → Pirate Mode**. Download the optional 61.3 MB [T5 pack](https://github.com/jonzobrist/cube-link/releases/tag/pirate-v1) once, enable the filter and tap **Preview a sample**. The sample works without a microphone or cube. After download, both speech recognition and rewriting run offline on the phone.
+
+> The server is down. → The server is down, matey.
+
+Choose **Landlubber** for a few word substitutions, **Buccaneer** for a model rewrite or **Captain** for extra pirate flair. Speak and release to see an editable draft. Compare with the original, edit or tap **Restore original**, then **Type draft without Enter**. Tap **Full send!** separately for Enter. Type or clear the draft before recording the next one.
+
+The filter starts off each launch. It is limited to the Android computer controller, leaving the system keyboard and iPhone controller unchanged. The [small model](https://huggingface.co/KafeisM/t5-small-pirate-style) can change meaning or language. A simple check falls back to substitutions for some unreliable rewrites, including changed numbers. Always review. Drafts over 480 characters stay unchanged until shortened.
 
 ## Where the speech goes
 

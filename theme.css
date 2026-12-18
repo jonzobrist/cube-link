@@ -101,3 +101,11 @@ body:not(.cyber) h1 span{color:inherit;text-shadow:none}
 body:not(.cyber) h1 b{font:inherit;border:0;color:inherit;padding:0}
 body:not(.cyber) #send{background:#62d7ff;color:#111c0a;border:0}
 body:not(.cyber) #toggle[aria-pressed=true]{background:#ffab92}
+#pirateSummary{color:var(--pink)}
+.pirateSwitch{display:flex;align-items:center;gap:12px;font-weight:700;min-height:52px}
+#pirateOn{width:26px;min-height:26px;accent-color:var(--mint)}
+#pirateRange{accent-color:var(--pink)}
+#pirateStatus:empty{display:none}
+#pirateStatus{color:var(--mint)}
+#pirateTools{display:flex;gap:8px}
+#pirateTools button{font-size:.94rem;color:var(--ice);background:var(--panel);border:1px solid var(--line);margin:6px 0}

@@ -94,3 +94,14 @@ for(let i=0;i<33;i++) {
   assert.equal(sign(key,n,b).data.length,20)
   for(let j=0;j<3;j++) assert.equal(b[1+j]^pad[j],credentials[i*3+j])
 }
+
+import {pirateDraft} from './pirate.js'
+const sail=(text,style,result)=>pirateDraft(text,style,async()=>result)
+assert.equal((await sail('Hello, friend!',1)).text,'Ahoy, matey!')
+assert.equal((await sail('The server is down.',2,'The server is down, matey.')).text,'The server is down, matey.')
+assert.equal((await sail('Meet at 3 PM.',2,'Meet at 9 PM.')).fallback,true)
+assert.equal((await sail('Do not send.',2,'Do send.')).fallback,true)
+assert.equal((await sail('Please send the report by Friday.',2,'Bitte senden Sie den Bericht.')).fallback,true)
+assert.equal((await sail('Good morning.',3,'Good morning, matey.')).text,'Ahoy, me hearties! Good morning, matey. Arrr!')
+assert.equal((await sail('Hello friend.',2,'')).text,'Ahoy matey.')
+assert.equal((await sail('Bring 3.14 coins.',2,'Bring 3.14 coins, matey.')).text,'Bring 3.14 coins, matey.')

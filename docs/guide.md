@@ -95,6 +95,14 @@ Open **Offline speech model** on Android. The selection applies to USB computer 
 
 Parakeet is the default. On first use the app extracts it into private storage for memory mapping. The phone runs the [SPE Labs tstt](https://github.com/spelabs-ai/tstt) engine locally with [NVIDIA Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m), converted to int8 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Audio is held in memory. The display receives seven quantized frequency levels. Computer mode also sends transcripts. The keyboard uses Bluetooth. The foreground controller supports Bluetooth and Wi-Fi on Android and iOS. The unpaired display plays a prerecorded envelope. A paired display defaults to quiet rotation.
 
+## Testing Pirate Mode
+
+See [Pirate Mode](../README.md#-pirate-mode) for controls. The [native text decoder](../android/pirate/t5.cpp) uses the model’s translation prefix, a printable ASCII unigram tokenizer, cached attention and greedy decoding. It caps both input and output at 128 tokens per sentence. The controller uses simpler substitutions if the decoder returns no result. The original transcript remains available until the draft is typed, cleared or discarded.
+
+To reproduce the optional pack, use an empty directory outside the checkout with Python 3 and NumPy. Run the converter with its absolute path. It downloads two pinned files, checks their hashes and writes `pirate-v1.q8`. Compare that file with the digest in [Pirate.java](../android/app/src/main/java/com/jonzobrist/cubelink/Pirate.java). The Android build compiles the decoder through `android/voice.sh`. The pack stays out of the APK.
+
+`npm test` exercises the preview, cancellation and text checks. The Android instrumented `PirateTest` runs sample phrases when the pack is installed. Passing the instrumentation argument `-e installPirate true` opts into downloading the pack before the test.
+
 ## Testing offline speech
 
 After an Android build, run `bash android/test-voice.sh` with the same SDK/NDK environment, ffmpeg, a test device and a matching signing key. This restarts the app and runs a synthetic seven-second sample through the native decoder six times. The first pass includes initialization. Subsequent passes measure decoding only, excluding capture, silence detection, transmission and typing. This test checks the speech pipeline, not general accuracy.

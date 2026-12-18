@@ -24,21 +24,38 @@
 <select aria-label="Output" id="output"><option value="computer">Computer keyboard · USB</option><option value="android">Android keyboard</option><option value="visual">Animation only</option></select>
 <small id="model" hidden>English · Offline</small>
 <p id="route"></p>
+<details id="piratePanel" hidden>
+<summary id="pirateSummary">🏴‍☠️ Pirate Mode · Off</summary>
+<p>Rewrite English on this phone. Check the draft before typing. Names, numbers and meaning can change.</p>
+<button id="pirateInstall">Download pirate model · 61 MB</button>
+<div id="pirateOptions" hidden>
+<label class="pirateSwitch"><input type="checkbox" id="pirateOn"> Enable Pirate Mode</label>
+<label>Intensity <output id="pirateLevel" for="pirateRange">Buccaneer</output>
+<input type="range" min="1" max="3" value="2" step="1" id="pirateRange"></label>
+<p>Landlubber uses simple substitutions. Buccaneer uses T5. Captain adds an extra flourish.</p>
+<button id="pirateDemo" hidden>Preview a sample</button>
+</div>
+<p id="pirateStatus" role="status"></p>
+</details>
 <div id="live"><button id="toggle" disabled aria-pressed="false">Hold to talk</button>
 <p id="delivery" role="status"></p>
 <meter id="meter" min="0" max="15" value="0" aria-label="Microphone level"></meter>
 <p id="transcript" aria-live="polite"></p>
+<div id="reviewBox" hidden>
+<label>Draft for this computer<textarea id="draft" autocomplete="off" spellcheck="false"></textarea></label>
+<div id="pirateTools" hidden>
+<button id="rewriteDraft">Rewrite draft</button>
+<button id="restoreDraft">Restore original</button>
+</div>
+<button id="typeDraft">Type draft without Enter</button>
+</div>
 <button id="send" disabled aria-label="Full send! Press Enter on the computer"><span aria-hidden="true">🏴‍☠️</span> Full send!</button>
 <button id="clear" class="secondary">Clear unsent text</button>
 <label id="audioRoute" hidden>Microphone<select id="headset"><option value="auto">Android default</option><option value="bt">Bluetooth headset only</option></select></label>
 <label>Microphone control<select id="talkMode"><option value="hold">Hold to talk</option><option value="tap">Tap to start and stop</option></select></label>
-<div id="reviewBox" hidden>
-<label>Draft for this computer<textarea id="draft" autocomplete="off" spellcheck="false"></textarea></label>
-<button id="typeDraft">Type draft without Enter</button>
-</div>
 <details id="speechSettings" hidden><summary>Speech and correction settings</summary>
 <label>Pause before typing<select id="pause"><option value="480">Short · 0.48 seconds</option><option value="960">Medium · 0.96 seconds</option><option value="1600">Long · 1.6 seconds</option></select></label>
-<label>Text delivery<select id="review"><option value="auto">Type after each pause</option><option value="review">Review before typing</option></select></label>
+<label id="deliveryMode">Text delivery<select id="review"><option value="auto">Type after each pause</option><option value="review">Review before typing</option></select></label>
 </details>
 </div>
 <details id="models" hidden><summary>Offline speech model</summary>
