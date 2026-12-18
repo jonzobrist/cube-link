@@ -1,3 +1,9 @@
+Original animated cube and offline speech engine
+Thank you to Kunal Sharma and SPE Labs for the tstt live demo and source.
+https://tstt.spelabs.ai/
+https://github.com/spelabs-ai/tstt/blob/main/web/cube.js
+Copyright (c) 2026 SPE Labs. MIT license, see tstt-license.txt.
+
 Offline English speech model by NVIDIA, parakeet-tdt_ctc-110m
 https://huggingface.co/nvidia/parakeet-tdt_ctc-110m
 Converted to tstt with the TDT head, int8 quantization and layer norm folding by SPE Labs.

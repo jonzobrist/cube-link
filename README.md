@@ -15,6 +15,8 @@ Cube Link turns an Android phone and a pocket-sized ESP32 display into a voice k
 
 Speech recognition runs **on the phone**. The included English model works offline from the first launch. You can use Bluetooth with Wi-Fi and mobile data turned off.
 
+> **Where it started** · Try the [original live demo](https://tstt.spelabs.ai/) and watch the cube move as you speak. Thank you to [Kunal Sharma](https://github.com/iamkunal9) and [SPE Labs](https://github.com/spelabs-ai/tstt) for the animated cube and the offline speech engine, to **NVIDIA** for Parakeet and Tiny, and to **Cohere** for Transcribe 2.0 Nano. [Meet the creators and explore their work →](CREDITS.md)
+
 ## The cube in action
 
 <p align="center">
@@ -124,8 +126,10 @@ npm run build
 python3 -m unittest discover -s desktop
 ```
 
-Use Node 22 for the shared UI. Native builds also need the platform tools described in the [full guide](docs/guide.md). The [personalized voice command experiment](docs/voice-commands.md) is a research proposal. The [original browser demo](https://github.com/jonzobrist/tstt/tree/main/esp32) runs speech recognition on the computer and uses separate display firmware.
+Use Node 22 for the shared UI. Native builds also need the platform tools described in the [full guide](docs/guide.md). The [personalized voice command experiment](docs/voice-commands.md) is a research proposal. The [Cube Link USB mirror of the browser demo](https://github.com/jonzobrist/tstt/tree/main/esp32) runs speech recognition on the computer and uses separate display firmware.
 
 ## Credits and licensing
 
-Cube Link adapts the animation and recorded envelope from [SPE Labs tstt](https://github.com/spelabs-ai/tstt). See the [MIT license](LICENSE), [model credits and licenses](android/NOTICE.txt), and the bundled font licenses for [Orbitron](public/licenses/orbitron.txt) and [Space Grotesk](public/licenses/space-grotesk.txt).
+[Full credits](CREDITS.md) · [Original SPE Labs demo](https://tstt.spelabs.ai/) · [Upstream cube source](https://github.com/spelabs-ai/tstt/blob/main/web/cube.js) · [MIT license](LICENSE) · [Model notices](android/NOTICE.txt)
+
+The Android app bundles NVIDIA’s [Parakeet](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m). Optional downloads use NVIDIA’s [Conformer CTC Small](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) and Cohere’s [Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano). SPE Labs converted all three models to INT8 for tstt.
