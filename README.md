@@ -6,6 +6,7 @@
   <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.6.0/Cube-Link-STT-3.6.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
   <a href="https://github.com/jonzobrist/cube-link/releases/latest">Firmware &amp; receivers</a> &nbsp; · &nbsp;
   <a href="docs/guide.md">Setup guide</a> &nbsp; · &nbsp;
+  <a href="PLAN.md">Roadmap</a> &nbsp; · &nbsp;
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
