@@ -210,10 +210,18 @@ class Input : public NimBLECharacteristicCallbacks {
 };
 
 void drawCode(esp_qrcode_handle_t qr) {
+#ifdef CUBE_LILY
+  int n=esp_qrcode_get_size(qr), scale=232/(n+8), origin=(240-n*scale)/2;
+  frame.fillScreen(0xffff);
+  for(int y=0;y<n;y++) for(int x=0;x<n;x++)
+    if(esp_qrcode_get_module(qr,x,y)) frame.fillRect(origin+x*scale,origin+y*scale,scale,scale,0);
+  lilyPixels(0,300,240,236,frame.getBuffer());
+#else
   int n=esp_qrcode_get_size(qr), scale=160/(n+8), origin=(172-n*scale)/2;
   lcd.fillRect(6,156,160,160,0xffff);
   for(int y=0;y<n;y++) for(int x=0;x<n;x++)
     if(esp_qrcode_get_module(qr,x,y)) lcd.fillRect(origin+x*scale,150+origin+y*scale,scale,scale,0);
+#endif
 }
 
 bool compact=true;

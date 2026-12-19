@@ -2,6 +2,11 @@
 #include "demo.h"
 
 #include "keyboard.h"
+#ifdef CUBE_LILY
+#include <algorithm>
+constexpr int widthPx=240, heightPx=368, bootPin=0;
+#include "lily.h"
+#else
 constexpr int widthPx = 172, heightPx = 200;
 #if CONFIG_IDF_TARGET_ESP32S3
 constexpr int cs=42, dc=41, rst=39, bl=48, bootPin=0;
@@ -11,6 +16,7 @@ constexpr int cs=14, dc=15, rst=21, bl=22, bootPin=9;
 #error Unsupported Cube Link board
 #endif
 Adafruit_ST7789 lcd(&SPI, cs, dc, rst);
+#endif
 GFXcanvas16 frame(widthPx, heightPx);
 #include "radio.h"
 
@@ -73,19 +79,27 @@ float mix(float a, float b, float t) { return a + (b-a)*t; }
 void setup() {
 #if CONFIG_IDF_TARGET_ESP32S3
   startKeyboard();
+#ifndef CUBE_LILY
   SPI.begin(40,-1,45,cs);
+#endif
 #else
   Serial.begin(115200);
   pinMode(4, OUTPUT);
   digitalWrite(4, HIGH); // deselect SD
   SPI.begin(7, 5, 6, cs);
 #endif
+#ifdef CUBE_LILY
+  lilyBegin();
+#else
   lcd.init(widthPx, 320);
   lcd.setRotation(2); // USB connector at the bottom
   lcd.setSPISpeed(40000000);
+#endif
   lcd.fillScreen(0);
+#ifndef CUBE_LILY
   pinMode(bl, OUTPUT);
   digitalWrite(bl, HIGH);
+#endif
   if (!frame.getBuffer()) {
     lcd.println("Framebuffer allocation failed");
     while (true) delay(1000);
@@ -203,11 +217,18 @@ void render(float t) {
     frame.drawLine(p.x,p.y,q.x,q.y,__builtin_bswap16(lcd.color565(gray,gray,gray)));
   }
   drawMs = millis()-start;
+#ifdef CUBE_LILY
+  int rows=compact?252:heightPx;
+  uint16_t *pixels=frame.getBuffer()+widthPx*((heightPx-rows)/2);
+  for(int i=0;i<widthPx*rows;i++) pixels[i]=__builtin_bswap16(pixels[i]);
+  lilyPixels(0,compact?24:84,widthPx,rows,pixels);
+#else
   lcd.startWrite();
   int rows = compact ? 120 : heightPx;
   lcd.setAddrWindow(0, compact ? 18 : 60, widthPx, rows);
   SPI.writeBytes(reinterpret_cast<uint8_t*>(frame.getBuffer()+widthPx*((heightPx-rows)/2)), widthPx*rows*2);
   lcd.endWrite();
+#endif
   sendMs = millis()-start-drawMs;
 }
 

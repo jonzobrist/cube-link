@@ -188,3 +188,16 @@ Animation and recorded envelope adapted from SPE Labs' [tstt](https://github.com
 ## Research
 
 [Personalized voice commands on ESP32-C6](voice-commands.md) describes the proposed transfer-learning experiment and hardware tests.
+
+### LilyGO T-Display-S3 AMOLED
+
+For the original 1.91-inch QSPI RM67162 (240 × 536, 16 MB flash, 8 MB OPI PSRAM), use this dedicated target. The Waveshare binaries have different wiring. Back up all 16 MB first. Use the [LilyGO pinout](https://github.com/Xinyuan-LilyGO/LilyGo-AMOLED-Series) and a USB data cable.
+
+```sh
+arduino-cli lib install 'Adafruit ST7735 and ST7789 Library' NimBLE-Arduino 'GFX Library for Arduino@1.7.0'
+board=esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,FlashSize=16M,PSRAM=opi,PartitionScheme=huge_app
+arduino-cli compile --fqbn "$board" --build-property compiler.cpp.extra_flags=-DCUBE_LILY --output-dir build/lily cube
+arduino-cli upload --fqbn "$board" --input-dir build/lily -p /dev/ttyACM1 cube
+```
+
+Substitute the actual port. To reflash after HID starts, hold BOOT, tap Reset, then release BOOT. For normal pairing open Cube Link STT, choose Bluetooth LE and **Pair another cube**, and scan the new QR code privately. Select **Computer keyboard · USB** and test in an empty editor with a US keyboard layout. No desktop receiver is required. Hold BOOT for five seconds during normal operation to erase pairing and saved Wi-Fi.

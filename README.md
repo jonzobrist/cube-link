@@ -38,6 +38,7 @@ The display can say **LINKED** and **WI-FI NOT CONNECTED** at the same time. Tha
 | --- | --- | --- |
 | Dictate on a computer | Arm64 Android phone + Waveshare **ESP32-C6-LCD-1.47** + [desktop receiver](#desktop-receivers) | Tested on hardware |
 | Type over native USB without a receiver | Arm64 Android phone + Waveshare **ESP32-S3-LCD-1.47** | Firmware compiles. Physical testing pending |
+| Type over native USB without a receiver | Arm64 Android phone + [LilyGO T-Display-S3 AMOLED](docs/guide.md#lilygo-t-display-s3-amoled) | USB HID keyboard detected on Linux. [Dedicated firmware](https://github.com/jonzobrist/cube-link/releases/tag/lily-amoled-v1) |
 | Dictate directly in Android apps | [Cube Link Android keyboard](docs/guide.md#android-keyboard) | Works without a cube |
 | Animate the display and set up Wi-Fi | Android or iPhone + paired cube | iPhone controller builds for Simulator. Physical iPhone testing pending |
 
