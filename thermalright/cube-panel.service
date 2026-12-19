@@ -1,0 +1,10 @@
+[Unit]
+Description=Cube Link Thermalright playback visualizer
+After=pipewire-pulse.service
+[Service]
+ExecStart=%h/.local/share/cube-panel/env/bin/python %h/.local/share/cube-panel/panel.py
+Restart=on-failure
+RestartSec=8
+NoNewPrivileges=true
+[Install]
+WantedBy=default.target
