@@ -97,7 +97,7 @@ Parakeet is the default. On first use the app extracts it into private storage f
 
 ## Testing Pirate Mode
 
-See [Pirate Mode](../README.md#-pirate-mode) for controls. The [native text decoder](../android/pirate/t5.cpp) uses the model’s translation prefix, a printable ASCII unigram tokenizer, cached attention and greedy decoding. It caps both input and output at 128 tokens per sentence. The controller uses simpler substitutions if the decoder returns no result. The original transcript remains available until the draft is typed, cleared or discarded.
+See [Flavortown](../README.md#-flavortown) for controls. The [native text decoder](../android/pirate/t5.cpp) uses the model’s translation prefix, a printable ASCII unigram tokenizer, cached attention and greedy decoding. It caps both input and output at 128 tokens per sentence. The controller uses simpler substitutions if the decoder returns no result. The original transcript remains available until the draft is typed, cleared or discarded.
 
 To reproduce the optional pack, use an empty directory outside the checkout with Python 3 and NumPy. Run the converter with its absolute path. It downloads two pinned files, checks their hashes and writes `pirate-v1.q8`. Compare that file with the digest in [Pirate.java](../android/app/src/main/java/com/jonzobrist/cubelink/Pirate.java). The Android build compiles the decoder through `android/voice.sh`. The pack stays out of the APK.
 

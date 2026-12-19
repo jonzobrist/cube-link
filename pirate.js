@@ -3,11 +3,11 @@ const substitutions = {
   hello:'ahoy', hi:'ahoy', friend:'matey', friends:'me hearties', you:'ye',
   your:'yer', my:'me', yes:'aye', no:'nay', is:'be', are:'be', money:'doubloons'
 }
-function light(text) {
+function light(text, dictionary=substitutions) {
   return text.replace(/[a-z]+(?:'[a-z]+)?/gi, word=>{
     const key=word.toLowerCase()
-    if(!Object.prototype.hasOwnProperty.call(substitutions,key)) return word
-    const value=substitutions[key]
+    if(!Object.prototype.hasOwnProperty.call(dictionary,key)) return word
+    const value=dictionary[key]
     return word[0]===word[0].toUpperCase()?value[0].toUpperCase()+value.slice(1):value
   })
 }
@@ -46,4 +46,34 @@ export async function pirateDraft(text,level,translate) {
     result='Ahoy, me hearties! '+light(result)+' Arrr!'
   }
   return {text:result,fallback}
+}
+
+// Built-in styles run locally, including when the optional T5 pack is absent.
+export const flavors = {
+  pirate: {name:'Pirate', levels:['Landlubber','Buccaneer','Captain']},
+  robot: {name:'Robot', levels:['Standby','Online','Overclocked'],
+    words:{hello:'greetings', friend:'human', friends:'humans', yes:'affirmative', help:'assist', ready:'operational', thanks:'acknowledged'},
+    intro:'Transmission incoming.', outro:'Beep boop. End transmission.'},
+  overlord: {name:'Evil Overlord', levels:['Scheming','Sinister','World domination'],
+    words:{hello:'greetings', friend:'minion', friends:'minions', plan:'master plan', team:'legion', great:'diabolical', ready:'prepared'},
+    intro:'Hear me, mortals!', outro:'The world shall know my genius. Mwahaha!'},
+  wizard: {name:'Wizard', levels:['Apprentice','Sorcerer','Archmage'],
+    words:{hello:'well met', friend:'traveler', friends:'travelers', help:'aid', book:'tome', idea:'vision', message:'scroll'},
+    intro:'By the ancient stars!', outro:'So it is written in the runes.'},
+  cowboy: {name:'Cowboy', levels:['Ranch hand','Wrangler','Wild West'],
+    words:{hello:'howdy', hi:'howdy', friend:'partner', friends:'folks', everyone:"y'all", yes:'yep', goodbye:'happy trails'},
+    intro:'Well, saddle up!', outro:'Yeehaw!'}
+}
+export async function flavorDraft(text,style,level,translate) {
+  if(!text.trim()) return {text:'',fallback:false}
+  if(style==='pirate' && (level===1 || translate)) return pirateDraft(text,level,translate)
+  if(style==='pirate') {
+    const line=light(text)
+    return {text:level===2?'Ahoy! '+line:'Avast, me hearties! '+line+' Arrr!',fallback:false}
+  }
+  const flavor=flavors[style]
+  const line=light(text,flavor.words)
+  const body=level===1 ? line : flavor.intro+' '+line
+  if(level<3) return {text:body,fallback:false}
+  return {text:body+(/[.!?]$/.test(body)?' ':'. ')+flavor.outro,fallback:false}
 }

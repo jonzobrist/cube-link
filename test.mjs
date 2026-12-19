@@ -114,3 +114,14 @@ const hotspotPad=createHmac('sha256',Buffer.from(key,'hex')).update(Buffer.conca
 const masked=Buffer.from('0123456789AB','hex').map((b,i)=>b^hotspotPad[i])
 assert.equal(hotspotKey(key,Buffer.concat([salt,masked])),'0123456789AB')
 assert.throws(()=>hotspotKey(key,salt))
+
+import {flavors,flavorDraft} from './pirate.js'
+for(const style of Object.keys(flavors)) {
+  const drafts=new Set()
+  for(const level of [1,2,3]) {
+    const result=await flavorDraft("Hello friend, don't forget 17:30.",style,level)
+    assert.match(result.text,/don't forget 17:30/)
+    drafts.add(result.text)
+  }
+  assert.equal(drafts.size,3,style)
+}

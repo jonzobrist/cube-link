@@ -25,16 +25,22 @@
 <small id="model" hidden>English · Offline</small>
 <p id="route"></p>
 <details id="piratePanel" hidden>
-<summary id="pirateSummary">🏴‍☠️ Pirate Mode · Off</summary>
-<p>Rewrite English on this phone. Check the draft before typing. Names, numbers and meaning can change.</p>
-<button id="pirateInstall">Download pirate model · 61 MB</button>
-<div id="pirateOptions" hidden>
-<label class="pirateSwitch"><input type="checkbox" id="pirateOn"> Enable Pirate Mode</label>
-<label>Intensity <output id="pirateLevel" for="pirateRange">Buccaneer</output>
+<summary id="pirateSummary">⚡ Flavortown · Off</summary>
+<label class="pirateSwitch"><input type="checkbox" id="pirateOn"> Style my dictation</label>
+<label>Voice style<select id="flavor">
+<option value="pirate">🏴‍☠️ Pirate</option>
+<option value="robot">🤖 Robot</option>
+<option value="overlord">😈 Evil Overlord</option>
+<option value="wizard">🧙 Wizard</option>
+<option value="cowboy">🤠 Cowboy</option>
+</select></label>
+<label>Strength <output id="pirateLevel" for="pirateRange"></output>
 <input type="range" min="1" max="3" value="2" step="1" id="pirateRange"></label>
-<p>Landlubber uses simple substitutions. Buccaneer uses T5. Captain adds an extra flourish.</p>
+<div class="scale"><span>Mild</span><span>Bold</span><span>Electric</span></div>
+<p id="flavorSample"></p>
+<p>Changes the words you type. Review every draft before sending.</p>
+<button id="pirateInstall">Optional · Download Pirate T5 · 61 MB</button>
 <button id="pirateDemo" hidden>Preview a sample</button>
-</div>
 <p id="pirateStatus" role="status"></p>
 </details>
 <div id="live"><button id="toggle" disabled aria-pressed="false">Hold to talk</button>

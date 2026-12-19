@@ -109,3 +109,7 @@ body:not(.cyber) #toggle[aria-pressed=true]{background:#ffab92}
 #pirateStatus{color:var(--mint)}
 #pirateTools{display:flex;gap:8px}
 #pirateTools button{font-size:.94rem;color:var(--ice);background:var(--panel);border:1px solid var(--line);margin:6px 0}
+#pirateLevel{float:right;color:var(--mint);font-weight:700}
+#piratePanel .scale{display:flex;justify-content:space-between;color:var(--muted);font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.06em}
+#piratePanel .scale span:last-child{color:var(--pink)}
+#flavorSample{border-left:3px solid var(--cyan);padding:.4rem .75rem;color:var(--cyan)}

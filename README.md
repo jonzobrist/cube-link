@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.8.0/Cube-Link-STT-3.8.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
+  <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.9.0/Cube-Link-STT-3.9.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
   <a href="https://github.com/jonzobrist/cube-link/releases/latest">Firmware &amp; receivers</a> &nbsp; · &nbsp;
   <a href="docs/guide.md">Setup guide</a> &nbsp; · &nbsp;
   <a href="PLAN.md">Roadmap</a> &nbsp; · &nbsp;
@@ -48,7 +48,7 @@ The display can say **LINKED** and **WI-FI NOT CONNECTED** at the same time. Tha
 ## First words in five steps
 
 1. **Check the board.** Plug it into the computer with a USB data cable. New board? Follow the [first-flash guide](docs/guide.md#first-installation-from-a-release). Choose the exact board image. Flashing a merged image erases the saved pairing and network.
-2. **Install [Cube Link STT for Android](https://github.com/jonzobrist/cube-link/releases/download/v3.8.0/Cube-Link-STT-3.8.0.apk).** Choose **Bluetooth LE** and **Scan cube with camera**. Center the QR code below the animation. Keep that code private. Already paired? Tap **Connect**.
+2. **Install [Cube Link STT for Android](https://github.com/jonzobrist/cube-link/releases/download/v3.9.0/Cube-Link-STT-3.9.0.apk).** Choose **Bluetooth LE** and **Scan cube with camera**. Center the QR code below the animation. Keep that code private. Already paired? Tap **Connect**.
 3. **Start the [desktop receiver](#desktop-receivers) on C6.** Wait for **USB READY**. On S3, use the native USB port and a US keyboard layout with Caps Lock off.
 4. **Open a blank document.** Click in it, choose **Computer keyboard · USB** on the phone, then hold **Hold to talk**. Say “The quick brown fox jumps over the lazy dog.” Release and watch the line appear.
 5. **Try 🏴‍☠️ Full send!** It waits for queued text and sends one Enter. Saying “enter” just dictates the word.
@@ -78,15 +78,15 @@ The Windows build is unsigned. The Mac build is ad hoc signed and hasn't been no
 
 If you switch apps while connected, Cube Link tries once to reconnect to that same cube when you return. The mic stays off. Leaving clears drafts, queued text and pending Enter requests. A manual disconnect stays disconnected.
 
-## 🏴‍☠️ Pirate Mode
+## ⚡ Flavortown
 
-**ArrrTificial Intelligence** rewrites your words in pirate English. No cloud, no parrot required.
+In the Android controller choose **Computer keyboard · USB → Flavortown** and turn on **Style my dictation**. Pick Pirate, Robot, Evil Overlord, Wizard or Cowboy. Each remembers its own strength. Mild swaps familiar words, Bold adds an opening and Electric adds a closing flourish. All five built-in styles work offline without additional downloads. They change the text, leaving your audio alone.
 
-In the Android controller choose **Computer keyboard · USB → Pirate Mode**. Download the optional 61.3 MB [T5 pack](https://github.com/jonzobrist/cube-link/releases/tag/pirate-v1) once, enable the filter and tap **Preview a sample**. The sample works without a microphone or cube. After download, both speech recognition and rewriting run offline on the phone.
+> **Robot · Electric** — Transmission incoming. Greetings human, can you assist me? Beep boop. End transmission.
 
-> The server is down. → The server is down, matey.
+Try **Preview a sample** without a microphone or cube. Speak and release to see an editable draft. Switch styles and tap **Rewrite draft** to try another version, or **Restore original** to start over. **Type draft without Enter** types the reviewed text. Tap **Full send!** separately for Enter. Type or clear the draft before recording again.
 
-Choose **Landlubber** for a few word substitutions, **Buccaneer** for a model rewrite or **Captain** for extra pirate flair. Speak and release to see an editable draft. Compare with the original, edit or tap **Restore original**, then **Type draft without Enter**. Tap **Full send!** separately for Enter. Type or clear the draft before recording the next one.
+Pirate also supports the optional 61.3 MB [T5 pack](https://github.com/jonzobrist/cube-link/releases/tag/pirate-v1). Once installed, Buccaneer and Captain use the model locally. Landlubber keeps the built-in substitutions.
 
 The filter starts off each launch. It is limited to the Android computer controller, leaving the system keyboard and iPhone controller unchanged. The [small model](https://huggingface.co/KafeisM/t5-small-pirate-style) can change meaning or language. A simple check falls back to substitutions for some unreliable rewrites, including changed numbers. Always review. Drafts over 480 characters stay unchanged until shortened.
 

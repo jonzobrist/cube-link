@@ -1,4 +1,4 @@
-import {pirateDraft} from './pirate.js'
+import {flavors, flavorDraft} from './pirate.js'
 import {bindTalk} from './hold.js'
 import { CapacitorHttp, Capacitor, registerPlugin } from '@capacitor/core'
 import { BleClient } from '@capacitor-community/bluetooth-le'
@@ -92,45 +92,62 @@ const pirateInstall=el('pirateInstall') as HTMLButtonElement
 const rewriteDraft=el('rewriteDraft') as HTMLButtonElement
 const restoreDraft=el('restoreDraft') as HTMLButtonElement
 const pirateStatus=el('pirateStatus')
-let installed=false, rewriting=false, original='', pirateJob=0, freshSpeech=false
-const pirate=()=>android && output.value==='computer' && installed && pirateOn.checked
+let edited=false, installed=false, rewriting=false, original='', pirateJob=0, freshSpeech=false
+const flavor=el('flavor') as HTMLSelectElement
+const savedFlavor=localStorage.getItem('flavor') || ''
+flavor.value=Object.hasOwn(flavors,savedFlavor)?savedFlavor:'pirate'
+const strengthKey=()=>flavor.value+'-intensity'
+const style=()=>flavors[flavor.value as keyof typeof flavors]
+const pirate=()=>android && output.value==='computer' && pirateOn.checked
 const reviewing=()=>pirate() || (android && output.value==='computer' && review.value==='review')
 function updatePirate() {
-  const label=['','Landlubber','Buccaneer','Captain'][Number(pirateRange.value)]
+  const strength=Number(pirateRange.value)
+  const label=style().levels[strength-1]
   el('pirateLevel').textContent=label
   pirateRange.setAttribute('aria-valuetext',label)
-  el('pirateSummary').textContent='🏴‍☠️ Pirate Mode · '+(pirateOn.checked?label:'Off')
-  pirateInstall.hidden=installed
-  el('pirateOptions').hidden=!installed
+  el('pirateSummary').textContent='⚡ Flavortown · '+(pirateOn.checked?style().name+' · '+label:'Off')
+  pirateInstall.hidden=installed || flavor.value!=='pirate'
+  const sample=el('flavorSample')
+  const selected=flavor.value
+  if(selected==='pirate' && installed && strength>1) {
+    sample.textContent='Pirate T5 · Preview a sample to run the model.'
+  } else {
+    void flavorDraft('Hello friend, can you help me?',selected,strength,undefined).then(result=>{
+      if(selected===flavor.value && strength===Number(pirateRange.value)) sample.textContent=result.text
+    })
+  }
   syncButtons()
 }
 function forgetPirate() {
   pirateJob++
   original=''
+  edited=false
   freshSpeech=false
   rewriting=false
 }
 async function rewrite() {
-  const source=printable(draft.value)
+  const source=original && !edited ? original : printable(draft.value)
   if(!pirate() || !source || rewriting || live || draining) return
   if(source.length>480) {
     el('delivery').textContent='Draft kept as spoken. Shorten to 480 characters to rewrite.'
     return
   }
+  pirateStatus.textContent=''
   const job=++pirateJob
   rewriting=true
   syncButtons()
   el('delivery').textContent='Rewriting on your phone…'
   try {
-    const result=await pirateDraft(source,Number(pirateRange.value),async(line:string)=>{
+    const result=await flavorDraft(source,flavor.value,Number(pirateRange.value),installed ? async(line:string)=>{
       if(job!==pirateJob || document.hidden) throw Error()
       return printable((await setup.pirate({text:line})).text ?? '')
-    })
+    } : undefined)
     if(job!==pirateJob || document.hidden || !result.text) return
     if(!original) original=source
+    edited=false
     draft.value=result.text
     el('transcript').textContent='Original · '+original
-    el('delivery').textContent=result.fallback?'Used lighter wording for uncertain lines. Review before typing.':'Review your pirate draft before typing.'
+    el('delivery').textContent=result.fallback?'Used lighter wording for uncertain lines. Review before typing.':'Review your styled draft before typing.'
   } catch {
     if(job===pirateJob) el('delivery').textContent='Rewrite failed. Your original draft is unchanged.'
   } finally {
@@ -151,7 +168,7 @@ for(const field of [pause,review,talkMode]) {
 function enqueue(text:string) {
   for(const part of (text+' ').match(/.{1,480}/g) ?? []) phrases.push(part)
 }
-draft.oninput=syncButtons
+draft.oninput=()=>{edited=true;syncButtons()}
 typeDraft.onclick=()=>{
   const text=printable(draft.value)
   if(!text || !active || rewriting || live || draining || phrases.length) return
@@ -173,6 +190,7 @@ function syncButtons() {
   pirateInstall.disabled=locked || configuring
   pirateOn.disabled=locked || configuring || !!draft.value
   el('pirateDemo').hidden=!pirate() || locked || !!draft.value
+  flavor.disabled=locked || configuring
   pirateRange.disabled=locked || configuring
   rewriteDraft.disabled=locked || !printable(draft.value)
   restoreDraft.disabled=locked || !original
@@ -184,7 +202,7 @@ function syncButtons() {
   review.disabled=pirate() || locked || !!draft.value
   draft.readOnly=locked
   typeDraft.disabled=!active || locked || !printable(draft.value)
-  if(pirate()) el('route').textContent="Pirate Mode · Release to preview. Check the draft before typing."
+  if(pirate()) el('route').textContent=style().name+" · Release to preview. Check the draft before typing."
   else if(reviewing()) el('route').textContent='Dictate, stop the microphone, then check your draft before typing.'
   else if(output.value==='computer') el('route').textContent='Focus the USB computer’s text field. Speech types after a pause.'
   send.hidden=!android || output.value!=='computer'
@@ -248,7 +266,13 @@ function showOutput() {
 }
 output.onchange=showOutput
 if(android) {
-  pirateRange.value=localStorage.getItem('pirate-intensity') || '2'
+  pirateRange.value=localStorage.getItem(strengthKey()) || '2'
+  flavor.onchange=()=>{
+    localStorage.setItem('flavor',flavor.value)
+    pirateRange.value=localStorage.getItem(strengthKey()) || '2'
+    pirateStatus.textContent=draft.value?'Tap Rewrite draft to apply this style.':''
+    updatePirate()
+  }
   pirateOn.onchange=()=>{
     if(!pirateOn.checked && original) {
       forgetPirate()
@@ -258,7 +282,8 @@ if(android) {
     updatePirate()
   }
   pirateRange.oninput=()=>{
-    localStorage.setItem('pirate-intensity',pirateRange.value)
+    localStorage.setItem(strengthKey(),pirateRange.value)
+    if(draft.value) pirateStatus.textContent='Tap Rewrite draft to apply this strength.'
     updatePirate()
   }
   rewriteDraft.onclick=()=>void rewrite()
@@ -285,7 +310,7 @@ if(android) {
     try {
       await setup.pirate({install:true})
       installed=true
-      pirateStatus.textContent='Installed. Enable Pirate Mode to try it.'
+      pirateStatus.textContent='Pirate T5 installed. Choose Bold or Electric to try it.'
     } catch {pirateStatus.textContent='Download failed. Check internet and storage, then retry.'}
     finally {configuring=false;updatePirate()}
   }

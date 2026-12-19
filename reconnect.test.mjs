@@ -40,7 +40,7 @@ const modules={
 const code=ts.transpileModule(readFileSync('main.ts','utf8'),{compilerOptions:{
   target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText
 runInNewContext(code,{exports:{},require:name=>modules[name],document:doc,window:{scrollTo(){}},
-  localStorage:{getItem(){}},setInterval:fn=>{interval=fn},setTimeout,Uint8Array,DataView})
+  localStorage:{getItem(k){return this[k]},setItem(k,v){this[k]=v}},setInterval:fn=>{interval=fn},setTimeout,Uint8Array,DataView})
 const settle=()=>new Promise(resolve=>setImmediate(resolve))
 function visible(value){doc.hidden=!value;listeners.visibilitychange()}
 await settle()
@@ -100,3 +100,22 @@ finishRewrite({text:'The server is down, matey.'});await settle()
 assert.equal(get('draft').value,'')
 await interval()
 assert.ok(calls.every(op=>op===1 || op==='mic'))
+
+get('flavor').value='robot'
+get('flavor').onchange()
+get('pirateRange').value='3'
+get('pirateRange').oninput()
+get('pirateDemo').click();await settle()
+assert.match(get('draft').value,/Beep boop/)
+get('flavor').value='overlord'
+get('flavor').onchange()
+assert.equal(get('pirateRange').value,'2')
+get('rewriteDraft').click();await settle()
+assert.match(get('draft').value,/minion/)
+assert.doesNotMatch(get('draft').value,/Beep boop/)
+get('flavor').value='robot'
+get('flavor').onchange()
+assert.equal(get('pirateRange').value,'3')
+get('restoreDraft').click()
+assert.equal(get('draft').value,'Hello friend, can you help me?')
+assert.equal(get('send').disabled,true)
