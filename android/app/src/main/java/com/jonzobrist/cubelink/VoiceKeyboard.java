@@ -147,7 +147,8 @@ public class VoiceKeyboard extends InputMethodService {
         enter.setContentDescription(submit?"Full send!":"Enter or editor action");
         talk.setEnabled(!password);
         talk.setText(readyLabel());
-        status.setText(password?"Password field • use another keyboard":Models.active(this).label+" • offline");
+        status.setText(password?"Password field • use another keyboard":
+            Zonos3.selected(this)?Zonos3.LABEL+" • remote":Models.active(this).label+" • offline");
     }
 
     private void cancel() {
@@ -195,7 +196,8 @@ public class VoiceKeyboard extends InputMethodService {
                 if(count>=512) link.audio(pcm,count);
                 if(count-last>=16000 && decoding.compareAndSet(false,true)) {
                     last=count;
-                    submit(id,Arrays.copyOf(pcm,count),false,decoding);
+                    if(Zonos3.selected(this)) decoding.set(false);
+                    else submit(id,Arrays.copyOf(pcm,count),false,decoding);
                 }
             }
             if(id!=generation) return;
@@ -212,6 +214,7 @@ public class VoiceKeyboard extends InputMethodService {
 
     static synchronized String transcribe(android.content.Context context, short[] pcm) throws IOException {
         if(pcm.length<4000) return "";
+        if(Zonos3.selected(context)) return Zonos3.transcribe(context,pcm);
         Models m=Models.active(context);
         try {return runModel(context,m,pcm);}
         catch(IOException failure) {
@@ -251,7 +254,7 @@ public class VoiceKeyboard extends InputMethodService {
                     }
                 });
             } catch(Exception|LinkageError e) {
-                ui.post(()->{if(id==generation) finish("Could not load offline speech model");});
+                ui.post(()->{if(id==generation) finish(Zonos3.selected(this)?"ZONOS3-Small request failed":"Could not load offline speech model");});
             } finally { decoding.set(false); }
         });
     }

@@ -34,7 +34,7 @@ When **Wi-Fi connected** appears, disconnect and choose **Shared Wi-Fi** on the 
 
 ## Computer keyboard
 
-**Speech recognition runs on the Android phone.** The phone uses its microphone and the selected English model. It sends animation levels and finished text to the paired cube. The computer receives text over USB. Neither the computer nor the ESP32 runs the model.
+**Speech recognition runs on the Android phone by default.** The phone uses its microphone and the selected English model. Optional ZONOS3-Small sends each finished phrase to Zyphra Inference Cloud or a self-hosted server. The phone still sends animation levels and finished text to the paired cube. The computer receives text over USB. Neither the computer nor the ESP32 runs the model.
 
 ### ESP32-S3 native USB keyboard
 
@@ -87,9 +87,11 @@ Use Cube Link STT on an arm64 Android phone. Choose Android keyboard under Outpu
 
 Tap Enable keyboard, grant microphone access and enable Cube Link STT in Android's keyboard settings. Choose Cube Link STT with the keyboard picker in a text field. Hold the talk button, speak English, then release to type. Partial text appears as composing text and the final result replaces it. Recording stops after 20 seconds or on leaving the editor. Switch back with Keyboard. Password fields disable dictation.
 
-## Offline speech model
+## Speech model
 
-Open **Offline speech model** on Android. The selection applies to USB computer dictation and the Android keyboard. Parakeet (116.5 MB) comes with the app. With internet access, choose Cohere Nano (446 MB) or Tiny (14 MB) and tap **Download and use**. Each file is checked against a pinned SHA-256 digest before activation. If connected to the cube’s Wi-Fi hotspot, switch to an internet connection for downloads. Speech stays on the phone.
+Open **Speech model** on Android. The selection applies to USB computer dictation and the Android keyboard. Parakeet (116.5 MB) comes with the app. With internet access, choose Cohere Nano (446 MB) or Tiny (14 MB) and tap **Download and use**. Each file is checked against a pinned SHA-256 digest before activation. If connected to the cube’s Wi-Fi hotspot, switch to an internet connection for downloads. Offline speech stays on the phone.
+
+**ZONOS3-Small** is optional and remote. Choose it, then configure Zyphra Inference Cloud (`https://api.zyphracloud.com/api/v1`) with an API key, or a custom OpenAI-compatible base URL for `zonos3-serve`, SGLang, or vLLM-Omni. The default model ID is `zyphra/ZONOS3-Small`. A blank API key keeps the saved key. Self-hosted servers may omit the key when they do not require one. Audio leaves the phone only while this model is selected. Auto does not choose it.
 
 **Run Auto** tests installed models in order of size, largest first. It skips Cohere under memory pressure, with less than 1.2 GB available, or at moderate thermal stress. It looks for a warm average of 650 ms or less over three decodes of seven seconds of sample speech. It falls back to Tiny when installed or Parakeet otherwise. The choice persists until changed. Run it again after installing another model. This measures speed, not recognition accuracy. No microphone or cube is needed for this test.
 

@@ -1,4 +1,5 @@
 import * as pirate from './pirate.js'
+import * as zonos3 from './zonos3.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
@@ -29,11 +30,11 @@ const ble={
 }
 let talk,finishRewrite
 const modules={
-  './pirate.js':pirate,'./protocol.js':protocol,'@noble/hashes/utils':utils,'./hold.js':{bindTalk(button,host,hold,start,stop,tap){talk=tap}},'./camera':{},
+  './pirate.js':pirate,'./zonos3.js':zonos3,'./protocol.js':protocol,'@noble/hashes/utils':utils,'./hold.js':{bindTalk(button,host,hold,start,stop,tap){talk=tap}},'./camera':{},
   '@capacitor-community/bluetooth-le':{BleClient:ble},
   'capacitor-secure-storage-plugin':{SecureStoragePlugin:{get:async()=>({value:JSON.stringify(owner)})}},
   '@capacitor/core':{Capacitor:{getPlatform:()=> 'android'},registerPlugin:()=>({
-    skin:async()=>{},models:async()=>({choice:'auto',pirate:true}),addListener(name,fn){listeners[name]=fn},
+    skin:async()=>{},models:async()=>({choice:'auto',pirate:true}),zonos3:async()=>({choice:'auto',pirate:true}),addListener(name,fn){listeners[name]=fn},
     pirate:()=>new Promise(resolve=>{finishRewrite=resolve}),stop(){},start(){calls.push('mic')}
   })}
 }
