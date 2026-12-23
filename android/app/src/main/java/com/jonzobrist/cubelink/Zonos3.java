@@ -17,39 +17,58 @@ final class Zonos3 {
     static final String CLOUD="https://api.zyphracloud.com/api/v1";
     static final String MODEL="zyphra/ZONOS3-Small";
     static final String LABEL="ZONOS3-Small";
+    static final int MAX_BODY=256*1024;
+    static final long DEADLINE_MS=90000;
+
+    private static final Object TRANSCRIBE=new Object();
+    private static volatile HttpURLConnection active;
+    private static volatile boolean cancelled;
+    private static volatile long deadline;
 
     static SharedPreferences prefs(Context c) {return c.getSharedPreferences("zonos3",0);}
     static boolean selected(Context c) {
         return "zonos3".equals(Models.prefs(c).getString("active","parakeet"));
     }
-    static boolean hasKey(Context c) {return !prefs(c).getString("key","").isEmpty();}
+    static boolean hasKey(Context c) {
+        Config cfg=peek(c);
+        return cfg!=null && !cfg.key.isEmpty();
+    }
     static String host(Context c) {return prefs(c).getString("host","cloud");}
     static String customUrl(Context c) {return prefs(c).getString("url","");}
     static String model(Context c) {return prefs(c).getString("model",MODEL);}
 
-    static void save(Context c,String host,String url,String model,String key) throws IOException {
+    static void cancel() {
+        cancelled=true;
+        HttpURLConnection conn=active;
+        if(conn!=null) try {conn.disconnect();} catch(Exception ignored) {}
+    }
+
+    static synchronized void save(Context c,String host,String url,String model,String key) throws IOException {
         String nextHost="custom".equals(host)?"custom":"cloud";
         String nextUrl=url==null?"":url.trim();
         String nextModel=modelId(model);
         if("custom".equals(nextHost) && nextUrl.isEmpty())
             throw new IOException("Enter the self-hosted server URL.");
-        baseUrl(nextHost,nextUrl);
-        SharedPreferences.Editor edit=prefs(c).edit()
+        String nextBase=baseUrl(nextHost,nextUrl);
+        String nextKey=key==null?"":key.trim();
+        String previousBase=safeBase(host(c),customUrl(c));
+        if(nextKey.isEmpty() && nextBase.equals(previousBase))
+            nextKey=boundKey(c,previousBase);
+        if("cloud".equals(nextHost) && nextKey.isEmpty())
+            throw new IOException("Add a Zyphra Inference Cloud API key.");
+        prefs(c).edit()
             .putString("host",nextHost)
             .putString("url",nextUrl)
-            .putString("model",nextModel);
-        if(key!=null && !key.trim().isEmpty()) edit.putString("key",key.trim());
-        if("cloud".equals(nextHost) && !hasKey(c) && (key==null || key.trim().isEmpty()))
-            throw new IOException("Add a Zyphra Inference Cloud API key.");
-        if("custom".equals(nextHost) && nextUrl.isEmpty())
-            throw new IOException("Enter the self-hosted server URL.");
-        edit.apply();
+            .putString("model",nextModel)
+            .putString("key",nextKey)
+            .putString("keyEndpoint",nextKey.isEmpty()?"":nextBase)
+            .apply();
     }
 
-    static void select(Context c) throws IOException {
-        if("cloud".equals(host(c)) && !hasKey(c))
+    static synchronized void select(Context c) throws IOException {
+        Config cfg=snapshot(c);
+        if("cloud".equals(cfg.host) && cfg.key.isEmpty())
             throw new IOException("Add a Zyphra Inference Cloud API key.");
-        baseUrl(host(c),customUrl(c));
         Models.prefs(c).edit().putString("choice","zonos3").putString("active","zonos3")
             .putString("result","Audio is sent to "+endpointLabel(c)+".").apply();
     }
@@ -101,6 +120,7 @@ final class Zonos3 {
         if(body==null) throw new IOException("Empty ZONOS3-Small response");
         String text=body.trim();
         if(text.isEmpty()) return "";
+        if(text.charAt(0)=='<') throw new IOException("ZONOS3-Small returned a non-transcript response");
         if(text.charAt(0)!='{' && text.charAt(0)!='[') return text;
         try {
             JSONObject json=new JSONObject(text);
@@ -130,24 +150,58 @@ final class Zonos3 {
         catch(Exception e) {throw new IOException("Could not read ZONOS3-Small transcript",e);}
     }
 
-    static synchronized String transcribe(Context c, short[] pcm) throws IOException {
-        String host=host(c);
-        String base=baseUrl(host,customUrl(c));
-        String key=prefs(c).getString("key","");
-        if("cloud".equals(host) && key.isEmpty())
-            throw new IOException("Add a Zyphra Inference Cloud API key.");
-        byte[] wav=wav(pcm);
-        try {
-            return parseTranscript(postMultipart(base+"/audio/transcriptions",key,model(c),wav));
-        } catch(HttpStatus missing) {
-            if(missing.code!=404 && missing.code!=405 && missing.code!=501) throw missing;
-            return parseTranscript(postChat(base+"/chat/completions",key,model(c),wav));
+    static String transcribe(Context c, short[] pcm) throws IOException {
+        synchronized(TRANSCRIBE) {
+            cancelled=false;
+            deadline=System.currentTimeMillis()+DEADLINE_MS;
+            Config cfg=snapshot(c);
+            if("cloud".equals(cfg.host) && cfg.key.isEmpty())
+                throw new IOException("Add a Zyphra Inference Cloud API key.");
+            byte[] wav=wav(pcm);
+            try {
+                return parseTranscript(postMultipart(cfg.base+"/audio/transcriptions",cfg.key,cfg.model,wav));
+            } catch(HttpStatus missing) {
+                if(missing.code!=404 && missing.code!=405 && missing.code!=501) throw missing;
+                checkAlive();
+                return parseTranscript(postChat(cfg.base+"/chat/completions",cfg.key,cfg.model,wav));
+            } finally {
+                active=null;
+            }
         }
     }
 
     static final class HttpStatus extends IOException {
         final int code;
         HttpStatus(int code,String message) {super(message); this.code=code;}
+    }
+
+    static final class Config {
+        final String host,url,model,key,base;
+        Config(String host,String url,String model,String key,String base) {
+            this.host=host; this.url=url; this.model=model; this.key=key; this.base=base;
+        }
+    }
+
+    private static Config peek(Context c) {
+        try {return snapshot(c);} catch(Exception e) {return null;}
+    }
+
+    private static synchronized Config snapshot(Context c) throws IOException {
+        String host=host(c), url=customUrl(c), model=model(c);
+        String base=baseUrl(host,url);
+        return new Config(host,url,model,boundKey(c,base),base);
+    }
+
+    private static String boundKey(Context c,String base) {
+        String key=prefs(c).getString("key","");
+        if(key.isEmpty()) return "";
+        String bound=prefs(c).getString("keyEndpoint","");
+        if(bound.isEmpty()) bound=safeBase(host(c),customUrl(c));
+        return base.equals(bound)?key:"";
+    }
+
+    private static String safeBase(String host,String url) {
+        try {return baseUrl(host,url);} catch(Exception e) {return "";}
     }
 
     private static String postMultipart(String url,String key,String model,byte[] wav) throws IOException {
@@ -186,13 +240,16 @@ final class Zonos3 {
     }
 
     private static HttpURLConnection open(String url,String key) throws IOException {
+        checkAlive();
         HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
         conn.setConnectTimeout(15000);
-        conn.setReadTimeout(90000);
+        conn.setReadTimeout(15000);
         conn.setDoOutput(true);
+        conn.setInstanceFollowRedirects(false);
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Accept","application/json");
         if(key!=null && !key.isEmpty()) conn.setRequestProperty("Authorization","Bearer "+key);
+        active=conn;
         return conn;
     }
 
@@ -201,21 +258,35 @@ final class Zonos3 {
     }
 
     private static String read(HttpURLConnection conn) throws IOException {
-        int code=conn.getResponseCode();
-        InputStream in=code>=400?conn.getErrorStream():conn.getInputStream();
-        String body="";
-        if(in!=null) try(InputStream stream=in) {
-            ByteArrayOutputStream out=new ByteArrayOutputStream();
-            byte[] buf=new byte[4096];
-            for(int n;(n=stream.read(buf))!=-1;) out.write(buf,0,n);
-            body=out.toString(StandardCharsets.UTF_8);
+        try {
+            checkAlive();
+            int code=conn.getResponseCode();
+            InputStream in=code>=400?conn.getErrorStream():conn.getInputStream();
+            String body="";
+            if(in!=null) try(InputStream stream=in) {
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                byte[] buf=new byte[4096];
+                for(int n;(n=stream.read(buf))!=-1;) {
+                    checkAlive();
+                    if(out.size()+n>MAX_BODY) throw new IOException("ZONOS3-Small response is too large");
+                    out.write(buf,0,n);
+                }
+                body=new String(out.toByteArray(),StandardCharsets.UTF_8);
+            }
+            if(code<200 || code>=300) {
+                String detail=body.trim();
+                if(detail.length()>180) detail=detail.substring(0,180);
+                throw new HttpStatus(code,"ZONOS3-Small request failed (HTTP "+code+(detail.isEmpty()?"":": "+detail)+")");
+            }
+            return body;
+        } finally {
+            conn.disconnect();
+            if(active==conn) active=null;
         }
-        conn.disconnect();
-        if(code>=400) {
-            String detail=body.trim();
-            if(detail.length()>180) detail=detail.substring(0,180);
-            throw new HttpStatus(code,"ZONOS3-Small request failed (HTTP "+code+(detail.isEmpty()?"":": "+detail)+")");
-        }
-        return body;
+    }
+
+    private static void checkAlive() throws IOException {
+        if(cancelled) throw new IOException("ZONOS3-Small request cancelled");
+        if(System.currentTimeMillis()>deadline) throw new IOException("ZONOS3-Small request timed out");
     }
 }

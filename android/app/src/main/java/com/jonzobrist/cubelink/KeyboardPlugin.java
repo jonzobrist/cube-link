@@ -40,6 +40,7 @@ public class KeyboardPlugin extends Plugin {
         String choice=call.getString("choice");
         if(choice==null) {call.resolve(Models.status(getContext()));return;}
         if(capture) {call.reject("Finish speaking first.");return;}
+        Zonos3.cancel();
         speech.execute(()->{
             try {
                 if("zonos3".equals(choice)) Zonos3.select(getContext());
@@ -54,6 +55,7 @@ public class KeyboardPlugin extends Plugin {
     }
     @PluginMethod public void zonos3(PluginCall call) {
         if(capture) {call.reject("Finish speaking first.");return;}
+        Zonos3.cancel();
         try {
             Zonos3.save(getContext(),call.getString("host","cloud"),call.getString("url",""),
                 call.getString("model",Zonos3.MODEL),call.getString("key",""));
@@ -89,11 +91,11 @@ public class KeyboardPlugin extends Plugin {
     }
     @PluginMethod public void stop(PluginCall call) {
         capture=false;
-        if(call.getBoolean("discard",false)) ++session;
+        if(call.getBoolean("discard",false)) { ++session; Zonos3.cancel(); }
         call.resolve();
     }
-    @Override protected void handleOnPause() {capture=false; ++session;}
-    @Override protected void handleOnDestroy() {capture=false; ++session; speech.shutdownNow();}
+    @Override protected void handleOnPause() {capture=false; ++session; Zonos3.cancel();}
+    @Override protected void handleOnDestroy() {capture=false; ++session; Zonos3.cancel(); speech.shutdownNow();}
 
     private void phrase(int id, short[] audio, int length) {
         short[] copy=java.util.Arrays.copyOf(audio,length);

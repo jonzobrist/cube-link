@@ -158,6 +158,7 @@ public class VoiceKeyboard extends InputMethodService {
         if(cube!=null) cube.close();
         cube=null;
         composing=false;
+        Zonos3.cancel();
     }
     @Override public void onFinishInputView(boolean finishing) {
         cancel();
@@ -212,9 +213,13 @@ public class VoiceKeyboard extends InputMethodService {
         }
     }
 
-    static synchronized String transcribe(android.content.Context context, short[] pcm) throws IOException {
+    static String transcribe(android.content.Context context, short[] pcm) throws IOException {
         if(pcm.length<4000) return "";
         if(Zonos3.selected(context)) return Zonos3.transcribe(context,pcm);
+        return transcribeLocal(context,pcm);
+    }
+
+    static synchronized String transcribeLocal(android.content.Context context, short[] pcm) throws IOException {
         Models m=Models.active(context);
         try {return runModel(context,m,pcm);}
         catch(IOException failure) {

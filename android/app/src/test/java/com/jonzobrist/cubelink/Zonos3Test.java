@@ -37,4 +37,10 @@ public class Zonos3Test {
         try { Zonos3.modelId("x".repeat(121)); fail(); }
         catch(Exception expected) {}
     }
+
+    @Test public void rejectsHtmlTranscriptBodies() throws Exception {
+        try { Zonos3.parseTranscript("<html>login</html>"); fail(); }
+        catch(Exception expected) {}
+        assertEquals("hello there", Zonos3.parseTranscript("hello there"));
+    }
 }
