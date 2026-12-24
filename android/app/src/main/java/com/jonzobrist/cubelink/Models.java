@@ -24,15 +24,22 @@ enum Models {
     boolean ready(Context c) {return this==parakeet || file(c).length()==size;}
     static SharedPreferences prefs(Context c) {return c.getSharedPreferences("models",0);}
     static Models active(Context c) {
-        Models m=valueOf(prefs(c).getString("active","parakeet"));
-        return m.ready(c)?m:parakeet;
+        try {
+            Models m=valueOf(prefs(c).getString("active","parakeet"));
+            return m.ready(c)?m:parakeet;
+        } catch(IllegalArgumentException e) {return parakeet;}
     }
     static JSObject status(Context c) {
         JSObject o=new JSObject();
-        o.put("active",active(c).label);
+        o.put("active",Zonos3.selected(c)?Zonos3.LABEL:active(c).label);
         o.put("pirate",Pirate.ready(c));
         o.put("choice",prefs(c).getString("choice","auto"));
         o.put("result",prefs(c).getString("result",""));
+        o.put("remote",Zonos3.selected(c));
+        o.put("zonos3Host",Zonos3.host(c));
+        o.put("zonos3Url",Zonos3.customUrl(c));
+        o.put("zonos3Model",Zonos3.model(c));
+        o.put("zonos3Key",Zonos3.hasKey(c));
         for(Models m:values()) o.put(m.name(),m.ready(c));
         return o;
     }

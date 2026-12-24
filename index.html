@@ -63,20 +63,31 @@
 <label id="deliveryMode">Text delivery<select id="review"><option value="auto">Type after each pause</option><option value="review">Review before typing</option></select></label>
 </details>
 </div>
-<details id="models" hidden><summary>Offline speech model</summary>
-<p>Applies to both keyboards. Auto tests installed models with a seven-second sample. Your microphone stays off during the test.</p>
-<label>English dictation<select id="modelChoice">
+<details id="models" hidden><summary>Speech model</summary>
+<p>Applies to both keyboards. Auto tests installed offline models with a seven-second sample. Your microphone stays off during the test.</p>
+<label>Dictation<select id="modelChoice">
 <option value="auto">Auto · test this phone</option>
 <option value="cohere">Cohere Nano · 456M</option>
 <option value="parakeet">Parakeet · 110M · built in</option>
 <option value="tiny">Tiny · low memory</option>
+<option value="zonos3">ZONOS3-Small · remote</option>
 </select></label>
+<div id="zonos3Panel" hidden>
+<label>ZONOS3-Small server<select id="zonos3Host">
+<option value="cloud">Zyphra Inference Cloud</option>
+<option value="custom">Custom OpenAI-compatible server</option>
+</select></label>
+<label id="zonos3UrlLabel" hidden>Server URL<input id="zonos3Url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.10:8000/v1"></label>
+<label>Model ID<input id="zonos3Model" autocapitalize="none" autocomplete="off" spellcheck="false" value="zyphra/ZONOS3-Small"></label>
+<label>API key<input type="password" id="zonos3Key" autocomplete="off" spellcheck="false" placeholder="Required for Zyphra Cloud"></label>
+<p>ZONOS3-Small runs on a server, not on this phone. Choosing it sends microphone audio to the selected endpoint. Leave the API key blank to keep a saved key for the same server. Changing servers clears a blank key so it is not sent to a different host. Self-hosted <code>zonos3-serve</code> or SGLang can omit the key when the server does not require one. SGLang may need model ID <code>Zyphra/ZONOS3-Small</code>.</p>
+</div>
 <button id="applyModel">Run Auto</button>
 <p id="modelStatus" role="status"></p>
-<p>Downloads require internet. After setup, speech runs offline on your phone.</p>
+<p>Offline downloads require internet. After setup, those models keep speech on your phone. ZONOS3-Small needs a network path to Zyphra Cloud or your own server.</p>
 </details></section>
 <button id="disconnect" hidden>Disconnect cube</button>
-<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then hold the talk button and release to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Parakeet and Tiny (CC BY 4.0), Cohere Nano (Apache 2.0). INT8 conversions by SPE Labs.</p></section>
+<section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then hold the talk button and release to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Parakeet and Tiny (CC BY 4.0), Cohere Nano (Apache 2.0). INT8 conversions by SPE Labs. Optional ZONOS3-Small (Apache 2.0) sends audio to Zyphra Cloud or a self-hosted server.</p></section>
 <details id="wifiPanel" hidden><summary>Set up cube Wi-Fi</summary>
 <button type="button" id="showHotspot">Show cube hotspot password for 15 seconds</button>
 <div id="hotspotKey"></div>

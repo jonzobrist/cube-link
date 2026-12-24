@@ -6,6 +6,7 @@ import {SecureStoragePlugin as store} from 'capacitor-secure-storage-plugin'
 import {bytesToHex,hexToBytes} from '@noble/hashes/utils'
 import {scan} from './camera'
 import { utcPacket, hotspotKey, packet, sign, spectrum, textFrame, textBlock, networkBytes, networkFrame, printable } from './protocol.js'
+import { zonos3Base, zonos3Model, ZONOS3_MODEL } from './zonos3.js'
 
 const service = '2bdc5040-0698-4264-a0dc-1114db55cb12'
 const characteristic = '2bdc5041-0698-4264-a0dc-1114db55cb12'
@@ -33,6 +34,7 @@ const setup=registerPlugin<{
   pirate(opts:{install?:boolean,text?:string}):Promise<{text?:string}>,
   skin(opts:{cyber:boolean}):Promise<void>,
   models(opts:{choice?:string}):Promise<ModelState>,
+  zonos3(opts:{host:string,url:string,model:string,key:string}):Promise<ModelState>,
   enable():Promise<void>,choose():Promise<void>,
   start(opts:{dictate:boolean,pauseMs:number,headset:boolean}):Promise<void>, stop(opts:{discard:boolean}):Promise<void>,
   addListener(name:string,cb:(event:any)=>void):Promise<unknown>
@@ -49,25 +51,44 @@ skin.onchange=()=>{
   applySkin()
 }
 applySkin()
-type ModelState={pirate:boolean,active:string,choice:string,result:string,cohere:boolean,tiny:boolean}
+type ModelState={pirate:boolean,active:string,choice:string,result:string,cohere:boolean,tiny:boolean,remote?:boolean,zonos3Host?:string,zonos3Url?:string,zonos3Model?:string,zonos3Key?:boolean}
 const modelChoice=el('modelChoice') as HTMLSelectElement
 const applyModel=el('applyModel') as HTMLButtonElement
 const modelStatus=el('modelStatus')
-let configuring=false
+const zonos3Panel=el('zonos3Panel')
+const zonos3Host=el('zonos3Host') as HTMLSelectElement
+const zonos3Url=el('zonos3Url') as HTMLInputElement
+const zonos3ModelId=el('zonos3Model') as HTMLInputElement
+const zonos3Key=el('zonos3Key') as HTMLInputElement
+let configuring=false, zonos3Saved=false
+function showZonos3() {
+  const remote=modelChoice.value==='zonos3'
+  zonos3Panel.hidden=!remote
+  el('zonos3UrlLabel').hidden=!remote || zonos3Host.value!=='custom'
+  zonos3Key.placeholder=zonos3Host.value==='custom'?'Optional unless the server requires a key':
+    zonos3Saved?'API key saved':'Required for Zyphra Cloud'
+}
 function showModels(state:ModelState) {
   installed=!!state.pirate
   updatePirate()
   el('models').hidden=false
-  el('model').textContent=state.active+' · English · Offline'
+  el('model').textContent=state.remote?state.active+' · Remote':state.active+' · English · Offline'
   modelChoice.value=state.choice
+  if(state.zonos3Host) zonos3Host.value=state.zonos3Host
+  if(state.zonos3Url) zonos3Url.value=state.zonos3Url
+  zonos3ModelId.value=state.zonos3Model || ZONOS3_MODEL
+  zonos3Key.value=''
+  zonos3Saved=!!state.zonos3Key
   modelStatus.textContent='Using '+state.active+'. '+state.result
   const update=()=>{
     const id=modelChoice.value
     applyModel.textContent=id==='auto'?'Run Auto':
       id==='cohere' && !state.cohere?'Download and use · 446 MB':
       id==='tiny' && !state.tiny?'Download and use · 14 MB':'Use this model'
+    showZonos3()
   }
   modelChoice.onchange=update
+  zonos3Host.onchange=showZonos3
   update()
 }
 const wifiFields=el('wifiFields') as HTMLFieldSetElement
@@ -189,6 +210,7 @@ function syncButtons() {
   wifiFields.disabled=locked
   headset.disabled=locked
   modelChoice.disabled=applyModel.disabled=locked || configuring
+  zonos3Host.disabled=zonos3Url.disabled=zonos3ModelId.disabled=zonos3Key.disabled=locked || configuring
   pause.disabled=locked
   el('deliveryMode').hidden=pirate()
   review.disabled=pirate() || locked || !!draft.value
@@ -312,8 +334,14 @@ if(android) {
     configuring=true
     syncButtons()
     const choice=modelChoice.value
-    modelStatus.textContent=choice==='auto'?'Testing installed models…':'Preparing model…'
-    try {showModels(await setup.models({choice}))}
+    modelStatus.textContent=choice==='auto'?'Testing installed models…':choice==='zonos3'?'Saving ZONOS3-Small settings…':'Preparing model…'
+    try {
+      if(choice==='zonos3') {
+        zonos3Base(zonos3Host.value,zonos3Url.value)
+        await setup.zonos3({host:zonos3Host.value,url:zonos3Url.value,model:zonos3Model(zonos3ModelId.value),key:zonos3Key.value})
+      }
+      showModels(await setup.models({choice}))
+    }
     catch(e:any) {modelStatus.textContent=e.message}
     finally {configuring=false;syncButtons()}
   }

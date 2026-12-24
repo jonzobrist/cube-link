@@ -14,7 +14,7 @@
 
 Cube Link is an offline **phone-to-computer voice-to-action platform**. Dictate into the active text field, rewrite a draft on your phone, or press Full send! to send Enter through the ESP32. Speak into the phone or a Bluetooth headset and watch 343 little cubes move with your voice. Your words appear wherever the cursor is.
 
-Speech recognition runs **on the phone**. The included English model works offline from the first launch. You can use Bluetooth with Wi-Fi and mobile data turned off.
+Speech recognition runs **on the phone** by default. The included English model works offline from the first launch. You can use Bluetooth with Wi-Fi and mobile data turned off. Optional ZONOS3-Small sends each phrase to Zyphra Inference Cloud or a self-hosted server.
 
 > **Where it started** · Try the [original interactive cube](https://tstt.spelabs.ai/) and watch the cube move as you speak. Thank you to [Kunal Sharma](https://github.com/iamkunal9) and [SPE Labs](https://github.com/spelabs-ai/tstt) for the animated cube and the offline speech engine, to **NVIDIA** for Parakeet and Tiny, and to **Cohere** for Transcribe 2.0 Nano. [Meet the creators and explore their work →](CREDITS.md)
 
@@ -95,8 +95,8 @@ The filter starts off each launch. It is limited to the Android computer control
 
 | Stage | What happens |
 | --- | --- |
-| **01 · Android** | The [native decoder](android/voice.c) runs [SPE Labs tstt](https://github.com/spelabs-ai/tstt) locally. The phone holds audio in memory and computes seven frequency levels for the animation. |
-| **02 · Bluetooth LE or Wi-Fi** | The phone sends animation levels and, in computer mode, finished text to the paired board. Raw microphone audio stays on the phone. |
+| **01 · Android** | The [native decoder](android/voice.c) runs [SPE Labs tstt](https://github.com/spelabs-ai/tstt) locally. Optional ZONOS3-Small sends the phrase to Zyphra Inference Cloud or a self-hosted server. The phone holds audio in memory and computes seven frequency levels for the animation. |
+| **02 · Bluetooth LE or Wi-Fi** | The phone sends animation levels and, in computer mode, finished text to the paired board. Raw microphone audio stays on the phone unless ZONOS3-Small is selected. |
 | **03 · ESP32** | The [renderer](cube/cube.ino) animates a 7 × 7 × 7 voxel cube. The [firmware](cube/radio.h) checks messages before forwarding text over USB. |
 | **04 · Computer** | The C6 receiver or S3 keyboard types printable US English text. The computer needs no speech model. |
 
@@ -108,9 +108,17 @@ The filter starts off each launch. It is limited to the Android computer control
 | NVIDIA Tiny | 14 MB | Optional download for lower memory use |
 | Cohere Transcribe 2 Nano | 446 MB | Optional download for faster phones |
 
-Open **Offline speech model** to choose a model for both Android input modes. Downloads are checked against a pinned SHA-256 digest before activation. **Run Auto** uses a seven-second sample to test installed models without opening your microphone. It considers speed, available memory and thermal status. It does not measure recognition accuracy.
+Open **Speech model** to choose a model for both Android input modes. Downloads are checked against a pinned SHA-256 digest before activation. **Run Auto** uses a seven-second sample to test installed models without opening your microphone. It considers speed, available memory and thermal status. It does not measure recognition accuracy. Auto never selects ZONOS3-Small.
 
 **Try it offline.** With a model installed, enable airplane mode, turn Bluetooth back on and reconnect. Dictate a sentence into a blank document. No router, account or cloud transcription service is required.
+
+### Optional ZONOS3-Small
+
+[ZONOS3-Small](https://huggingface.co/Zyphra/ZONOS3-Small) is Zyphra’s 61B-parameter, 3.9B-active audio model. It is a server-class model, so Cube Link uses it as an optional remote dictation engine rather than an on-device download. Cube Link currently uses its speech-to-text path. Text-to-speech and audio Q&A stay unused.
+
+In **Speech model**, choose **ZONOS3-Small · remote**. Then pick **Zyphra Inference Cloud** and paste an API key from [Zyphra Inference Cloud](https://platform.zyphra.com/), or pick **Custom OpenAI-compatible server** and enter a `zonos3-serve`, SGLang, or vLLM-Omni base URL such as `http://192.168.1.10:8000/v1`. The default model ID is `zyphra/ZONOS3-Small`. SGLang may need `Zyphra/ZONOS3-Small`. Tap **Use this model**.
+
+While this option is active, each finished phrase is uploaded as WAV to `/audio/transcriptions`. If that route is missing, Cube Link retries `/chat/completions` with the same clip. Offline models remain the default and keep audio on the phone.
 
 ### Pairing and privacy
 
@@ -128,6 +136,7 @@ The [pairing protocol](docs/guide.md#pairing-model) authenticates commands and m
 | The cube says **PAIRED** | The owner is saved. Tap **Connect** for an active link. A new phone needs a pairing reset. |
 | Shared Wi-Fi fails after moving | Connect over Bluetooth and open **Set up cube Wi-Fi**. Save a 2.4 GHz personal network. The phone and cube must share a LAN for Wi-Fi control. |
 | A model download stalls on the Cube hotspot | Switch to a network with internet for the download. Reconnect over Bluetooth afterward. |
+| ZONOS3-Small dictation fails | Confirm the API key or custom server URL, and that the phone can reach that host. Switch back to Parakeet for offline use. |
 | A draft disappeared | Leaving the controller clears unsent text. Finish reviewing before switching apps. |
 | The display moves before pairing | The cube rotates at rest. Only live input drives the audio pulses. |
 
@@ -150,4 +159,4 @@ Use Node 22 for the shared UI. Native builds also need the platform tools descri
 
 [Full credits](CREDITS.md) · [Original SPE Labs cube](https://tstt.spelabs.ai/) · [Upstream cube source](https://github.com/spelabs-ai/tstt/blob/main/web/cube.js) · [MIT license](LICENSE) · [Model notices](android/NOTICE.txt)
 
-The Android app bundles NVIDIA’s [Parakeet](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m). Optional downloads use NVIDIA’s [Conformer CTC Small](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) and Cohere’s [Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano). SPE Labs converted all three models to INT8 for tstt.
+The Android app bundles NVIDIA’s [Parakeet](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m). Optional downloads use NVIDIA’s [Conformer CTC Small](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) and Cohere’s [Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano). SPE Labs converted all three models to INT8 for tstt. Optional remote dictation can use Zyphra’s [ZONOS3-Small](https://huggingface.co/Zyphra/ZONOS3-Small).

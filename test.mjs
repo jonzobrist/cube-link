@@ -116,6 +116,16 @@ assert.equal(hotspotKey(key,Buffer.concat([salt,masked])),'0123456789AB')
 assert.throws(()=>hotspotKey(key,salt))
 
 import {flavors,flavorDraft} from './pirate.js'
+import {zonos3Base,zonos3Model,ZONOS3_CLOUD,ZONOS3_MODEL} from './zonos3.js'
+assert.equal(zonos3Base('cloud'),ZONOS3_CLOUD)
+assert.equal(zonos3Base('custom','http://192.168.1.10:8000'),'http://192.168.1.10:8000/v1')
+assert.equal(zonos3Base('custom','https://gpu.example/v1/'),'https://gpu.example/v1')
+assert.equal(zonos3Base('custom','https://api.zyphracloud.com/api/v1'),'https://api.zyphracloud.com/api/v1')
+assert.throws(()=>zonos3Base('custom','192.168.1.10:8000'))
+assert.throws(()=>zonos3Base('custom',''))
+assert.equal(zonos3Model(''),ZONOS3_MODEL)
+assert.equal(zonos3Model('Zyphra/ZONOS3-Small'),'Zyphra/ZONOS3-Small')
+assert.throws(()=>zonos3Model('x'.repeat(121)))
 for(const style of Object.keys(flavors)) {
   const drafts=new Set()
   for(const level of [1,2,3]) {
