@@ -17,4 +17,4 @@ journalctl --user -u cube-panel -n 10
 
 Restart after switching audio outputs with `systemctl --user restart cube-panel`. Stop autostart with `systemctl --user disable --now cube-panel`.
 
-The voxel projection follows Cube Link's firmware and the tstt demo credited in the main README. USB framing and panel identification follow the LY implementation in [trcc-linux](https://pypi.org/project/trcc-linux/) 9.12.9. See also [Open Trofeo LCD](https://github.com/Abigor-DIY/Open-Trofeo-LCD) for USB captures.
+The voxel projection follows Cube Link's firmware and the tstt visualizer credited in the main README. USB framing and panel identification follow the LY implementation in [trcc-linux](https://pypi.org/project/trcc-linux/) 9.12.9. See also [Open Trofeo LCD](https://github.com/Abigor-DIY/Open-Trofeo-LCD) for USB captures.

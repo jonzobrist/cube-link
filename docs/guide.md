@@ -154,7 +154,7 @@ Download the matching **C6** or **S3** merged image from [Releases](https://gith
 ```sh
 esptool --port /dev/ttyACM0 read-mac
 esptool --chip esp32c6 --port /dev/ttyACM0 read-flash 0 0x800000 backup-c6.bin
-esptool --chip esp32c6 --port /dev/ttyACM0 write-flash 0x0 Cube-Link-STT-3.8.0-C6-LCD-1.47.bin
+esptool --chip esp32c6 --port /dev/ttyACM0 write-flash 0x0 Cube-Link-STT-3.10.0-C6-LCD-1.47.bin
 ```
 
 For the 16 MB S3, use `esp32s3`, a backup length of `0x1000000`, a separate backup filename and the **S3** image. Keep backups private. Reconnect the board after flashing and [pair your phone](#pair-a-phone).
@@ -183,7 +183,7 @@ arduino-cli upload --fqbn "$board" --input-dir build -p /dev/ttyACM0 cube
 
 A 20-byte control command contains four bytes of phone randomness during pairing or mode, speed, intensity and volume during control. Live frames use a leading hex A and seven 4-bit column levels. Version 3.1 text frames carry up to 160 ASCII characters plus a flag byte, bounded by the negotiated transport size. Each body is followed by a 16-byte tag. Bluetooth uses the challenge and command characteristics in [radio.h](../cube/radio.h). Wi-Fi uses GET /challenge and POST /control with hexadecimal encoding. The hotspot address is 192.168.4.1. Shared Wi-Fi uses the cube’s local hostname.
 
-Animation and recorded envelope adapted from SPE Labs' [tstt](https://github.com/spelabs-ai/tstt) under the [MIT license](../LICENSE).
+Animation adapted from SPE Labs' [tstt](https://github.com/spelabs-ai/tstt) under the [MIT license](../LICENSE).
 
 ## Research
 

@@ -105,7 +105,10 @@ get('flavor').value='robot'
 get('flavor').onchange()
 get('pirateRange').value='3'
 get('pirateRange').oninput()
-get('pirateDemo').click();await settle()
+assert.equal(get('draft').value,'')
+get('draft').value='Hello friend, can you help me?'
+get('draft').oninput()
+get('rewriteDraft').click();await settle()
 assert.match(get('draft').value,/Beep boop/)
 get('flavor').value='overlord'
 get('flavor').onchange()

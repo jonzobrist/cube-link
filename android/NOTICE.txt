@@ -1,5 +1,5 @@
 Original animated cube and offline speech engine
-Thank you to Kunal Sharma and SPE Labs for the tstt live demo and source.
+Thank you to Kunal Sharma and SPE Labs for the tstt visualizer and source.
 https://tstt.spelabs.ai/
 https://github.com/spelabs-ai/tstt/blob/main/web/cube.js
 Copyright (c) 2026 SPE Labs. MIT license, see tstt-license.txt.

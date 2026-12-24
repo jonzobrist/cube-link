@@ -112,4 +112,4 @@ body:not(.cyber) #toggle[aria-pressed=true]{background:#ffab92}
 #pirateLevel{float:right;color:var(--mint);font-weight:700}
 #piratePanel .scale{display:flex;justify-content:space-between;color:var(--muted);font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.06em}
 #piratePanel .scale span:last-child{color:var(--pink)}
-#flavorSample{border-left:3px solid var(--cyan);padding:.4rem .75rem;color:var(--cyan)}
+#flavorEngine{border-left:3px solid var(--cyan);padding:.4rem .75rem;color:var(--cyan)}

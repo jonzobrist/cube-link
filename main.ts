@@ -107,15 +107,8 @@ function updatePirate() {
   pirateRange.setAttribute('aria-valuetext',label)
   el('pirateSummary').textContent='⚡ Flavortown · '+(pirateOn.checked?style().name+' · '+label:'Off')
   pirateInstall.hidden=installed || flavor.value!=='pirate'
-  const sample=el('flavorSample')
-  const selected=flavor.value
-  if(selected==='pirate' && installed && strength>1) {
-    sample.textContent='Pirate T5 · Preview a sample to run the model.'
-  } else {
-    void flavorDraft('Hello friend, can you help me?',selected,strength,undefined).then(result=>{
-      if(selected===flavor.value && strength===Number(pirateRange.value)) sample.textContent=result.text
-    })
-  }
+  el('flavorEngine').textContent=flavor.value==='pirate' && installed && strength>1 ?
+    'Pirate T5 · On device' : 'Built-in · On device'
   syncButtons()
 }
 function forgetPirate() {
@@ -189,7 +182,6 @@ function syncButtons() {
   const locked=rewriting || provisioning || starting || live || draining || sendRequested || !!phrases.length
   pirateInstall.disabled=locked || configuring
   pirateOn.disabled=locked || configuring || !!draft.value
-  el('pirateDemo').hidden=!pirate() || locked || !!draft.value
   flavor.disabled=locked || configuring
   pirateRange.disabled=locked || configuring
   rewriteDraft.disabled=locked || !printable(draft.value)
@@ -287,11 +279,6 @@ if(android) {
     updatePirate()
   }
   rewriteDraft.onclick=()=>void rewrite()
-  el('pirateDemo').onclick=()=>{
-    if(!pirate() || draft.value || live || draining || rewriting) return
-    draft.value='Hello friend, can you help me?'
-    void rewrite()
-  }
   restoreDraft.onclick=()=>{
     if(!original || rewriting) return
     draft.value=original

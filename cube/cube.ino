@@ -1,5 +1,5 @@
 #include <Adafruit_ST7789.h>
-#include "demo.h"
+constexpr unsigned frameMs = 40;
 
 #include "keyboard.h"
 #ifdef CUBE_LILY
@@ -66,10 +66,6 @@ void update(uint32_t now) {
   connected = false;
   assembly = fminf(1, now * .00045f);
   dim = 0;
-  if (paired && controls.load()>>24) return;
-  unsigned offset = now / hopMs % ((sizeof(demo)-1)/16) * 16;
-  for (int i = 0; i < 16; ++i)
-    bands[i] = .6f * bands[i] + .22f * (demo[offset+i]-'0') / 9;
 }
 
 float norm(Vec v) { return sqrtf(v.x*v.x + v.y*v.y + v.z*v.z); }
@@ -241,11 +237,11 @@ void loop() {
   static float angle = 0;
   static uint32_t previous = 0;
   uint32_t state = controls.load();
-  if (!paired) state=0x00646400;
+  if (!paired) state=0x01646400;
   if ((state>>24)>=2 && millis()-lastControl.load()>900) state=0x01000000|(state&0x00ffff00);
   angle += (now-previous)*.00001f*((state>>16)&255);
   previous = now;
-  if (!connected && (state>>24)) {
+  if (!connected) {
     uint32_t levels=spectrum.load();
     for (int i=0;i<16;i++) {
       int column=(i*6+7)/15;
@@ -260,5 +256,5 @@ void loop() {
   dim = savedDim;
   ++frames;
   uint32_t elapsed = millis()-now;
-  delay(elapsed < hopMs ? hopMs-elapsed : 1);
+  delay(elapsed < frameMs ? frameMs-elapsed : 1);
 }

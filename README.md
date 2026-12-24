@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="media/readme/banner.svg" width="100%" alt="Cube Link STT — Offline voice typing with ESP32">
+  <img src="media/readme/banner.svg" width="100%" alt="Cube Link STT — Phone-to-computer voice-to-action platform">
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.9.0/Cube-Link-STT-3.9.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
+  <strong><a href="https://github.com/jonzobrist/cube-link/releases/download/v3.10.0/Cube-Link-STT-3.10.0.apk">Download Android APK</a></strong> &nbsp; · &nbsp;
   <a href="https://github.com/jonzobrist/cube-link/releases/latest">Firmware &amp; receivers</a> &nbsp; · &nbsp;
   <a href="docs/guide.md">Setup guide</a> &nbsp; · &nbsp;
   <a href="PLAN.md">Roadmap</a> &nbsp; · &nbsp;
@@ -12,11 +12,11 @@
 
 **Hold to talk. Release to type. Tap 🏴‍☠️ Full send! for Enter.**
 
-Cube Link turns an Android phone and a pocket-sized ESP32 display into a voice keyboard for your computer. Speak into the phone or a Bluetooth headset and watch 343 little cubes move with your voice. Your words appear wherever the cursor is.
+Cube Link is an offline **phone-to-computer voice-to-action platform**. Dictate into the active text field, rewrite a draft on your phone, or press Full send! to send Enter through the ESP32. Speak into the phone or a Bluetooth headset and watch 343 little cubes move with your voice. Your words appear wherever the cursor is.
 
 Speech recognition runs **on the phone**. The included English model works offline from the first launch. You can use Bluetooth with Wi-Fi and mobile data turned off.
 
-> **Where it started** · Try the [original live demo](https://tstt.spelabs.ai/) and watch the cube move as you speak. Thank you to [Kunal Sharma](https://github.com/iamkunal9) and [SPE Labs](https://github.com/spelabs-ai/tstt) for the animated cube and the offline speech engine, to **NVIDIA** for Parakeet and Tiny, and to **Cohere** for Transcribe 2.0 Nano. [Meet the creators and explore their work →](CREDITS.md)
+> **Where it started** · Try the [original interactive cube](https://tstt.spelabs.ai/) and watch the cube move as you speak. Thank you to [Kunal Sharma](https://github.com/iamkunal9) and [SPE Labs](https://github.com/spelabs-ai/tstt) for the animated cube and the offline speech engine, to **NVIDIA** for Parakeet and Tiny, and to **Cohere** for Transcribe 2.0 Nano. [Meet the creators and explore their work →](CREDITS.md)
 
 ## The cube in action
 
@@ -38,7 +38,7 @@ The display can say **LINKED** and **WI-FI NOT CONNECTED** at the same time. Tha
 | --- | --- | --- |
 | Dictate on a computer | Arm64 Android phone + Waveshare **ESP32-C6-LCD-1.47** + [desktop receiver](#desktop-receivers) | Tested on hardware |
 | Type over native USB without a receiver | Arm64 Android phone + Waveshare **ESP32-S3-LCD-1.47** | Firmware compiles. Physical testing pending |
-| Type over native USB without a receiver | Arm64 Android phone + [LilyGO T-Display-S3 AMOLED](docs/guide.md#lilygo-t-display-s3-amoled) | USB HID keyboard detected on Linux. [Dedicated firmware](https://github.com/jonzobrist/cube-link/releases/tag/lily-amoled-v1) |
+| Type over native USB without a receiver | Arm64 Android phone + [LilyGO T-Display-S3 AMOLED](docs/guide.md#lilygo-t-display-s3-amoled) | USB HID keyboard detected on Linux. [Dedicated firmware](https://github.com/jonzobrist/cube-link/releases/tag/v3.10.0) |
 | Dictate directly in Android apps | [Cube Link Android keyboard](docs/guide.md#android-keyboard) | Works without a cube |
 | Animate the display and set up Wi-Fi | Android or iPhone + paired cube | iPhone controller builds for Simulator. Physical iPhone testing pending |
 
@@ -49,7 +49,7 @@ The display can say **LINKED** and **WI-FI NOT CONNECTED** at the same time. Tha
 ## First words in five steps
 
 1. **Check the board.** Plug it into the computer with a USB data cable. New board? Follow the [first-flash guide](docs/guide.md#first-installation-from-a-release). Choose the exact board image. Flashing a merged image erases the saved pairing and network.
-2. **Install [Cube Link STT for Android](https://github.com/jonzobrist/cube-link/releases/download/v3.9.0/Cube-Link-STT-3.9.0.apk).** Choose **Bluetooth LE** and **Scan cube with camera**. Center the QR code below the animation. Keep that code private. Already paired? Tap **Connect**.
+2. **Install [Cube Link STT for Android](https://github.com/jonzobrist/cube-link/releases/download/v3.10.0/Cube-Link-STT-3.10.0.apk).** Choose **Bluetooth LE** and **Scan cube with camera**. Center the QR code below the animation. Keep that code private. Already paired? Tap **Connect**.
 3. **Start the [desktop receiver](#desktop-receivers) on C6.** Wait for **USB READY**. On S3, use the native USB port and a US keyboard layout with Caps Lock off.
 4. **Open a blank document.** Click in it, choose **Computer keyboard · USB** on the phone, then hold **Hold to talk**. Say “The quick brown fox jumps over the lazy dog.” Release and watch the line appear.
 5. **Try 🏴‍☠️ Full send!** It waits for queued text and sends one Enter. Saying “enter” just dictates the word.
@@ -63,8 +63,8 @@ The C6 exposes USB serial. Its receiver converts complete phrases into keystroke
 
 | Computer | Installation |
 | --- | --- |
-| [Windows 10/11](https://github.com/jonzobrist/cube-link/releases/download/v3.8.0/Cube-Link-STT-Windows.exe) | Open the EXE, select the cube’s port and click **Start typing**. Test in a regular Notepad window. |
-| [macOS 12+](https://github.com/jonzobrist/cube-link/releases/download/v3.8.0/Cube-Link-STT-macOS.zip) | Unzip, move to Applications, grant Accessibility access, select the port and click **Start typing**. |
+| [Windows 10/11](https://github.com/jonzobrist/cube-link/releases/download/v3.10.0/Cube-Link-STT-Windows.exe) | Open the EXE, select the cube’s port and click **Start typing**. Test in a regular Notepad window. |
+| [macOS 12+](https://github.com/jonzobrist/cube-link/releases/download/v3.10.0/Cube-Link-STT-macOS.zip) | Unzip, move to Applications, grant Accessibility access, select the port and click **Start typing**. |
 | [Linux / Wayland](docs/guide.md#esp32-c6-receiver-on-linux-wayland) | Install Python 3 and `wtype`, then run the [installer](desktop/install.sh) with the board’s path under `/dev/serial/by-id/`. |
 
 The Windows build is unsigned. The Mac build is ad hoc signed and hasn't been notarized. See the [receiver guide](docs/guide.md#esp32-c6-receiver-on-windows-and-mac) for permissions and source builds.
@@ -85,7 +85,7 @@ In the Android controller choose **Computer keyboard · USB → Flavortown** and
 
 > **Robot · Electric** — Transmission incoming. Greetings human, can you assist me? Beep boop. End transmission.
 
-Try **Preview a sample** without a microphone or cube. Speak and release to see an editable draft. Switch styles and tap **Rewrite draft** to try another version, or **Restore original** to start over. **Type draft without Enter** types the reviewed text. Tap **Full send!** separately for Enter. Type or clear the draft before recording again.
+Speak and release to see an editable draft. Switch styles and tap **Rewrite draft** to try another version, or **Restore original** to start over. **Type draft without Enter** types the reviewed text. Tap **Full send!** separately for Enter. Type or clear the draft before recording again.
 
 Pirate also supports the optional 61.3 MB [T5 pack](https://github.com/jonzobrist/cube-link/releases/tag/pirate-v1). Once installed, Buccaneer and Captain use the model locally. Landlubber keeps the built-in substitutions.
 
@@ -129,7 +129,7 @@ The [pairing protocol](docs/guide.md#pairing-model) authenticates commands and m
 | Shared Wi-Fi fails after moving | Connect over Bluetooth and open **Set up cube Wi-Fi**. Save a 2.4 GHz personal network. The phone and cube must share a LAN for Wi-Fi control. |
 | A model download stalls on the Cube hotspot | Switch to a network with internet for the download. Reconnect over Bluetooth afterward. |
 | A draft disappeared | Leaving the controller clears unsent text. Finish reviewing before switching apps. |
-| The display moves before pairing | The unpaired cube replays recorded animation levels. Live movement begins with phone audio. |
+| The display moves before pairing | The cube rotates at rest. Only live input drives the audio pulses. |
 
 ## Build and explore
 
@@ -144,10 +144,10 @@ npm run build
 python3 -m unittest discover -s desktop
 ```
 
-Use Node 22 for the shared UI. Native builds also need the platform tools described in the [full guide](docs/guide.md). The [personalized voice command experiment](docs/voice-commands.md) is a research proposal. The [Cube Link USB mirror of the browser demo](https://github.com/jonzobrist/tstt/tree/main/esp32) runs speech recognition on the computer and uses separate display firmware.
+Use Node 22 for the shared UI. Native builds also need the platform tools described in the [full guide](docs/guide.md). The [personalized voice command experiment](docs/voice-commands.md) is a research proposal.
 
 ## Credits and licensing
 
-[Full credits](CREDITS.md) · [Original SPE Labs demo](https://tstt.spelabs.ai/) · [Upstream cube source](https://github.com/spelabs-ai/tstt/blob/main/web/cube.js) · [MIT license](LICENSE) · [Model notices](android/NOTICE.txt)
+[Full credits](CREDITS.md) · [Original SPE Labs cube](https://tstt.spelabs.ai/) · [Upstream cube source](https://github.com/spelabs-ai/tstt/blob/main/web/cube.js) · [MIT license](LICENSE) · [Model notices](android/NOTICE.txt)
 
 The Android app bundles NVIDIA’s [Parakeet](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m). Optional downloads use NVIDIA’s [Conformer CTC Small](https://huggingface.co/nvidia/stt_en_conformer_ctc_small) and Cohere’s [Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano). SPE Labs converted all three models to INT8 for tstt.

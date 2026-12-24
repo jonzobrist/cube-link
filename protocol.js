@@ -18,7 +18,7 @@ export function sign(key,nonce,body) {
   return {data:concatBytes(body,mac(1)),ack:bytesToHex(mac(2)),owner:bytesToHex(mac(3))}
 }
 
-// The renderer samples bands 0,2,5,7,10,13,15 of the web demo's 16.
+// The renderer samples bands 0,2,5,7,10,13,15 of the web visualizer's 16.
 export function spectrum(bin) {
   let bits=10
   for(const i of [0,2,5,7,10,13,15]) {

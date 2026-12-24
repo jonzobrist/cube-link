@@ -1,6 +1,6 @@
 # The people behind Cube Link STT
 
-Cube Link started with a question. Could the little cube that dances when you speak in the [tstt live demo](https://tstt.spelabs.ai/) do the same thing on a pocket-sized ESP32 display?
+Cube Link started with a question. Could the little cube that dances when you speak in the [tstt visualizer](https://tstt.spelabs.ai/) do the same thing on a pocket-sized ESP32 display?
 
 **Thank you to [Kunal Sharma](https://github.com/iamkunal9) and [SPE Labs](https://github.com/spelabs-ai) for sharing the cube and the speech engine, and to the teams at NVIDIA and Cohere for releasing the speech models.** Your work lets someone speak into a phone and type on a computer without sending their voice to a cloud service.
 
@@ -8,7 +8,7 @@ Cube Link started with a question. Could the little cube that dances when you sp
 
 Kunal Sharma’s [initial tstt release](https://github.com/spelabs-ai/tstt/commit/0f008164bdd9f821531d529d10210cc8cc4a10f3) included the [original WebGL cube](https://github.com/spelabs-ai/tstt/blob/0f008164bdd9f821531d529d10210cc8cc4a10f3/web/cube.js). Cube Link adapts the 7 × 7 × 7 arrangement, the way the pieces assemble, and the motion in response to speech for a [small LCD driven by an ESP32](cube/cube.ino).
 
-The unpaired animation uses [recorded frequency levels from the SPE Labs demo](https://github.com/spelabs-ai/tstt/blob/e4b3532156410f89113f1e747192b065ac9b84c3/web/demo/demo.json). The Android speed test uses a seven-second excerpt of the [demo recording](https://github.com/spelabs-ai/tstt/blob/e4b3532156410f89113f1e747192b065ac9b84c3/web/demo/dictation.m4a).
+The Android speed test uses a seven-second excerpt of the [SPE Labs recording](https://github.com/spelabs-ai/tstt/blob/e4b3532156410f89113f1e747192b065ac9b84c3/web/demo/dictation.m4a).
 
 ## The speech engine
 
