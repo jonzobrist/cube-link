@@ -1,3 +1,4 @@
+import * as remote from './remote.js'
 import * as pirate from './pirate.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -8,7 +9,7 @@ import * as utils from '@noble/hashes/utils'
 
 // Exercise the real controller with a simulated WebView and signed BLE replies.
 const elements={}, listeners={}, calls=[]
-const get=id=>elements[id]??={id,value:'',setAttribute(){},selectedIndex:0,click(){if(!this.disabled) this.onclick()}}
+const get=id=>elements[id]??={id,dataset:{},value:'',setAttribute(){},selectedIndex:0,click(){if(!this.disabled) this.onclick()}}
 get('transport').value='Bluetooth LE'
 get('speed').value=get('light').value='100'
 const doc={hidden:false,getElementById:get,body:{classList:{toggle(){}}},
@@ -29,7 +30,7 @@ const ble={
 }
 let talk,finishRewrite
 const modules={
-  './pirate.js':pirate,'./protocol.js':protocol,'@noble/hashes/utils':utils,'./hold.js':{bindTalk(button,host,hold,start,stop,tap){talk=tap}},'./camera':{},
+  './remote.js':remote,'./pirate.js':pirate,'./protocol.js':protocol,'@noble/hashes/utils':utils,'./hold.js':{bindTalk(button,host,hold,start,stop,tap){talk=tap}},'./camera':{},
   '@capacitor-community/bluetooth-le':{BleClient:ble},
   'capacitor-secure-storage-plugin':{SecureStoragePlugin:{get:async()=>({value:JSON.stringify(owner)})}},
   '@capacitor/core':{Capacitor:{getPlatform:()=> 'android'},registerPlugin:()=>({
@@ -39,7 +40,7 @@ const modules={
 }
 const code=ts.transpileModule(readFileSync('main.ts','utf8'),{compilerOptions:{
   target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText
-runInNewContext(code,{exports:{},require:name=>modules[name],document:doc,window:{scrollTo(){}},
+runInNewContext(code,{exports:{},require:name=>modules[name],document:doc,window:{scrollTo(){},addEventListener(name,fn){listeners[name]=fn}},
   localStorage:{getItem(k){return this[k]},setItem(k,v){this[k]=v}},setInterval:fn=>{interval=fn},setTimeout,Uint8Array,DataView})
 const settle=()=>new Promise(resolve=>setImmediate(resolve))
 function visible(value){doc.hidden=!value;listeners.visibilitychange()}
@@ -122,3 +123,63 @@ assert.equal(get('pirateRange').value,'3')
 get('restoreDraft').click()
 assert.equal(get('draft').value,'Hello friend, can you help me?')
 assert.equal(get('send').disabled,true)
+
+// The same controller runs on legacy boards. Only authenticated CL6 sessions
+// may send remote actions, and returning from the background reopens Voice.
+get('clear').click()
+get('remoteTab').click()
+assert.equal(get('remoteDeck').disabled,true)
+const act=action=>get('remoteDeck').onclick({target:{closest:()=>({dataset:{action}})}})
+const remoteCalls=()=>calls.filter(op=>op>=64 && op<=67)
+act('left');await settle()
+assert.deepEqual(remoteCalls(),[])
+get('disconnect').click();await settle()
+nonce.set([1,67,76,54])
+get('connect').click();await settle()
+assert.equal(get('remoteView').hidden,true)
+get('remoteTab').click()
+assert.equal(get('remoteDeck').disabled,false)
+act('east');act('right');act('mute');act('tab');await settle()
+assert.deepEqual(remoteCalls(),[64,65,66,67])
+act('play');listeners.blur();await settle()
+act('left');get('voiceTab').click();await settle()
+get('remoteTab').click()
+act('right');act('next')
+visible(false);await settle()
+visible(true);await settle()
+assert.equal(get('remoteView').hidden,true)
+assert.deepEqual(remoteCalls(),[64,65,66,67])
+get('remoteTab').click()
+fail=true
+act('play');act('play');await settle()
+assert.deepEqual(remoteCalls(),[64,65,66,67,66])
+assert.equal(get('disconnect').hidden,true)
+
+// A Wi-Fi-only connection must negotiate the same capability, refresh the
+// challenge per action and authenticate the full four-byte remote command.
+const httpBodies=[]
+modules['@capacitor/core'].CapacitorHttp={
+  get:async()=>({data:utils.bytesToHex(nonce)}),
+  post:async({data})=>{
+    const body=utils.hexToBytes(data).slice(0,4)
+    const signed=protocol.sign(owner.key,nonce,body)
+    assert.equal(data,utils.bytesToHex(signed.data))
+    httpBodies.push([...body])
+    nonce[15]++
+    return {data:signed.ack}
+  }
+}
+get('transport').selectedIndex=2
+get('transport').value='Cube hotspot'
+get('connect').click();await settle()
+get('remoteTab').click()
+act('previous');act('down');await settle()
+assert.deepEqual(httpBodies.slice(-2),[[66,1,0,0],[64,0,0,255]])
+get('disconnect').click();await settle()
+nonce[3]=53
+get('connect').click();await settle()
+get('remoteTab').click()
+assert.equal(get('remoteDeck').disabled,true)
+const before=httpBodies.length
+act('left');await settle()
+assert.equal(httpBodies.length,before)

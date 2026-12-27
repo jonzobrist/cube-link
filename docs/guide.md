@@ -8,6 +8,30 @@ Dictate from an Android phone through a Waveshare ESP32-S3-LCD-1.47 (native USB 
 
 Android and iPhone use the cube’s pixel wordmark, cyan controls and magenta accents. Choose **Appearance** at the bottom of the controller to switch between Cyberpunk and Classic. The Android keyboard follows that choice the next time it opens. Orbitron and Space Grotesk are bundled locally with their SIL Open Font Licenses. No network connection is required for the theme.
 
+## Remote 4.0 beta
+
+Use the [4.0 beta](https://github.com/jonzobrist/cube-link/releases/tag/v4.0.0-beta.1) controller with matching ESP32-S3 firmware. The same USB data cable carries keyboard, relative mouse and media reports. The computer runs no Cube Link software on this path. No microSD card, cloud account or microphone access is needed for Remote.
+
+1. Plug the S3 into a computer you control. On the phone, connect over Bluetooth LE, shared Wi-Fi or the cube hotspot. If a draft is open, finish or clear it first.
+2. Select **Remote** beside **Voice**. Slide one finger to move, tap for a left click or use the two click buttons. Slide two fingers vertically to scroll. **Fine**, **Normal** and **Fast** set the pointer speed on this phone.
+3. For small targets, expand **Precision pointer & keyboard**. The top arrows move the pointer one relative unit. The lower arrows send keyboard navigation keys. The host controls acceleration and how it interprets these keys.
+4. Use the media buttons for transport, mute and volume. Switch back to **Voice** for dictation and **Full send!**. Keep the intended field focused while USB typing finishes.
+
+The touchpad has no view of the desktop. Acknowledgments confirm that the cube accepted an action. They cannot confirm where it landed. The controller discards pending remote input on focus loss and returns to Voice on disconnect. Held buttons, drag and automatic skills are outside this beta. On C6 or older firmware the controls stay disabled. C6 dictation still uses the desktop receiver.
+
+### Hardware checks
+
+| Combination | Checked | Pending |
+| --- | --- | --- |
+| LilyGO T-Display-S3 AMOLED 1.91 + Linux | Native USB mouse, consumer controls and keyboard enumerated together | End-to-end movement, clicking, media and text in host apps |
+| Waveshare ESP32-S3-LCD-1.47 | Firmware compiled | Physical testing |
+| ESP32-C6-LCD-1.47 | Firmware compiled, controller rejects legacy remote input in tests | Receiver regression on hardware |
+| Windows, macOS, iPhone | Shared UI built | Physical device testing |
+
+For a keyboard-only S3 build add `--build-property compiler.cpp.extra_flags=-DCUBE_KEYBOARD_ONLY`. For LilyGO use one combined argument `--build-property 'compiler.cpp.extra_flags=-DCUBE_LILY -DCUBE_KEYBOARD_ONLY'`. This keeps the keyboard-only USB interface and hides active remote input.
+
+**Upgrading or rolling back** — Back up flash first. The beta release includes full images for initial setup at offset 0. Full images erase settings. On an existing Cube Link S3 with the same 16 MB huge_app partition layout, use the matching **app-only** image at **0x10000** to retain pairing. Never put a full image at this offset. To return to 3.10, restore the pre-update backup or use the correct [3.10 full image](https://github.com/jonzobrist/cube-link/releases/tag/v3.10.0) and pair again. The beta phone app supports 3.10 boards.
+
 ## Pair a phone
 
 1. Install the [firmware](#firmware) for your exact board. Skip this step if the board is already running the current version. An unpaired board shows an animated cube above a QR code. Keep the code private. Anyone who can see it during setup could pair first.
@@ -38,7 +62,7 @@ When **Wi-Fi connected** appears, disconnect and choose **Shared Wi-Fi** on the 
 
 ### ESP32-S3 native USB keyboard
 
-Use the Waveshare ESP32-S3-LCD-1.47 with its native USB data port. Select **Computer keyboard · USB** in the Android controller. The S3 enumerates as a standard HID keyboard. Skip all receiver instructions below. The current app sends printable US English text and a separate Enter action. Use a US keyboard layout with Caps Lock off. Focus a blank document before speaking. The board queues whole phrases and reports acceptance before the last key is typed. Keep focus until typing finishes. This target has been compiled but still needs physical validation.
+Use the Waveshare ESP32-S3-LCD-1.47 or LilyGO T-Display-S3 AMOLED with its native USB data port. Select **Computer keyboard · USB** in the Android controller. The S3 enumerates as a standard HID keyboard. Skip all receiver instructions below. The current app sends printable US English text and a separate Enter action. Use a US keyboard layout with Caps Lock off. Focus a blank document before speaking. The board queues whole phrases and reports acceptance before the last key is typed. Keep focus until typing finishes. See the hardware checks above for the current test scope.
 
 ### ESP32-C6 receiver on Windows and Mac
 
@@ -201,3 +225,13 @@ arduino-cli upload --fqbn "$board" --input-dir build/lily -p /dev/ttyACM1 cube
 ```
 
 Substitute the actual port. To reflash after HID starts, hold BOOT, tap Reset, then release BOOT. For normal pairing open Cube Link STT, choose Bluetooth LE and **Pair another cube**, and scan the new QR code privately. Select **Computer keyboard · USB** and test in an empty editor with a US keyboard layout. No desktop receiver is required. Hold BOOT for five seconds during normal operation to erase pairing and saved Wi-Fi.
+
+### Remote developer checks
+
+Run `npm test` for gesture handling, queue limits, older firmware, lost acknowledgments and simulated Bluetooth and Wi-Fi sessions. Compile and run `g++ -std=c++17 tests/remote.cpp -o /tmp/cube-remote-test && /tmp/cube-remote-test` for firmware validation.
+
+For the optional phone test, connect an unlocked Android development device with the debug app and matching test APK installed. Pair an S3 first and grant Bluetooth permissions. The test restarts the app, connects to the saved board, checks the Remote layout and disconnects. It does not send mouse, keyboard or media actions. Replace Cube-XXXX with the saved board name.
+
+```sh
+adb shell am instrument -w -e class com.jonzobrist.cubelink.RemoteTest -e cubeName Cube-XXXX com.jonzobrist.cubelink.test/androidx.test.runner.AndroidJUnitRunner
+```

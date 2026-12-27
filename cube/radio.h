@@ -149,6 +149,9 @@ void rotateNonce() {
   esp_fill_random(challenge,16);
   challenge[0]=paired ? 1 : 0;
   if(paired) { challenge[1]=0x43; challenge[2]=0x4c; challenge[3]=0x35; }
+#if CONFIG_IDF_TARGET_ESP32S3 && !defined(CUBE_KEYBOARD_ONLY)
+  if(paired) challenge[3]='6'; // CL6 adds the remote while retaining CL5 time sync.
+#endif
   nonceChar->setValue(challenge,16);
 }
 
@@ -170,6 +173,13 @@ bool command(const uint8_t *msg,size_t len,uint8_t *reply,bool ble=false) {
     shareHotspot();
     paired=true;
   } else {
+#if CONFIG_IDF_TARGET_ESP32S3 && !defined(CUBE_KEYBOARD_ONLY)
+    if((msg[0]&0xfc)==0x40) {
+      if(!enqueueRemote(msg)) return false;
+      rotateNonce();
+      return true;
+    }
+#endif
     if(clockPacket(msg)) {
       struct timeval now={time_t(clockSeconds(msg)),0};
       if(settimeofday(&now,nullptr)!=0) return false;

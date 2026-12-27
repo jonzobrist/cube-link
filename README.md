@@ -18,6 +18,12 @@ Speech recognition runs **on the phone**. The included English model works offli
 
 > **Where it started** · Try the [original interactive cube](https://tstt.spelabs.ai/) and watch the cube move as you speak. Thank you to [Kunal Sharma](https://github.com/iamkunal9) and [SPE Labs](https://github.com/spelabs-ai/tstt) for the animated cube and the offline speech engine, to **NVIDIA** for Parakeet and Tiny, and to **Cohere** for Transcribe 2.0 Nano. [Meet the creators and explore their work →](CREDITS.md)
 
+## 4.0 beta · Cyberpunk remote
+
+[Get the beta app and matching S3 firmware](https://github.com/jonzobrist/cube-link/releases/tag/v4.0.0-beta.1) · [Setup and hardware checks](docs/guide.md#remote-40-beta)
+
+Switch from **Voice** to **Remote** to move the pointer, tap to click, scroll with two fingers or control music. Use the precision buttons for small targets and the navigation keys to move through a document. The LilyGO S3 presents a keyboard, mouse and media controller over one USB cable. C6 users can keep using Voice with the existing receiver. The main download above remains the stable 3.10 release.
+
 ## The cube in action
 
 <p align="center">
@@ -42,7 +48,7 @@ The display can say **LINKED** and **WI-FI NOT CONNECTED** at the same time. Tha
 | Dictate directly in Android apps | [Cube Link Android keyboard](docs/guide.md#android-keyboard) | Works without a cube |
 | Animate the display and set up Wi-Fi | Android or iPhone + paired cube | iPhone controller builds for Simulator. Physical iPhone testing pending |
 
-**iPhone support currently covers display control and setup.** Offline transcription and keyboard output require Android. A physical iPhone needs a signed [Xcode build](docs/guide.md#mobile-builds).
+**Stable iPhone support covers display control and setup.** The shared Remote beta UI awaits iPhone testing. Offline transcription requires Android. A physical iPhone needs a signed [Xcode build](docs/guide.md#mobile-builds).
 
 **iPhone TestFlight distribution is on hold.** Open-source contributors are welcome to help with builds, accessibility and physical-device testing. [See the TestFlight plan and pick a task](docs/testflight.md).
 
