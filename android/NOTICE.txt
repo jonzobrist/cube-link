@@ -13,4 +13,5 @@ Speech engine by SPE Labs https://github.com/spelabs-ai/tstt (MIT, see tstt-lice
 Optional INT8 conversions by SPE Labs
 NVIDIA stt_en_conformer_ctc_small https://huggingface.co/nvidia/stt_en_conformer_ctc_small (CC BY 4.0)
 CohereLabs https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano (Apache 2.0)
+Optional remote dictation: Zyphra ZONOS3-Small https://huggingface.co/Zyphra/ZONOS3-Small (Apache 2.0)
 Benchmark excerpt from SPE Labs tstt web/demo/dictation.m4a.

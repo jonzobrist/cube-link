@@ -40,9 +40,11 @@ public class KeyboardPlugin extends Plugin {
         String choice=call.getString("choice");
         if(choice==null) {call.resolve(Models.status(getContext()));return;}
         if(capture) {call.reject("Finish speaking first.");return;}
+        Zonos3.cancel();
         speech.execute(()->{
             try {
-                Models.select(getContext(),choice,pct->{
+                if("zonos3".equals(choice)) Zonos3.select(getContext());
+                else Models.select(getContext(),choice,pct->{
                     JSObject data=new JSObject();
                     data.put("percent",pct);
                     notifyListeners("download",data);
@@ -50,6 +52,15 @@ public class KeyboardPlugin extends Plugin {
                 call.resolve(Models.status(getContext()));
             } catch(Exception|LinkageError e) {call.reject("Model setup failed. "+e.getMessage());}
         });
+    }
+    @PluginMethod public void zonos3(PluginCall call) {
+        if(capture) {call.reject("Finish speaking first.");return;}
+        Zonos3.cancel();
+        try {
+            Zonos3.save(getContext(),call.getString("host","cloud"),call.getString("url",""),
+                call.getString("model",Zonos3.MODEL),call.getString("key",""));
+            call.resolve(Models.status(getContext()));
+        } catch(Exception e) {call.reject(e.getMessage());}
     }
     @PluginMethod public void enable(PluginCall call) {
         if(getPermissionState("mic")!=PermissionState.GRANTED) requestPermissionForAlias("mic",call,"settings");
@@ -80,11 +91,11 @@ public class KeyboardPlugin extends Plugin {
     }
     @PluginMethod public void stop(PluginCall call) {
         capture=false;
-        if(call.getBoolean("discard",false)) ++session;
+        if(call.getBoolean("discard",false)) { ++session; Zonos3.cancel(); }
         call.resolve();
     }
-    @Override protected void handleOnPause() {capture=false; ++session;}
-    @Override protected void handleOnDestroy() {capture=false; ++session; speech.shutdownNow();}
+    @Override protected void handleOnPause() {capture=false; ++session; Zonos3.cancel();}
+    @Override protected void handleOnDestroy() {capture=false; ++session; Zonos3.cancel(); speech.shutdownNow();}
 
     private void phrase(int id, short[] audio, int length) {
         short[] copy=java.util.Arrays.copyOf(audio,length);
@@ -94,7 +105,10 @@ public class KeyboardPlugin extends Plugin {
             try {
                 String text=VoiceKeyboard.transcribe(getContext(),copy).trim();
                 result.put("text",text);
-            } catch(Exception|LinkageError error) { result.put("error","Offline decoder failed"); }
+            } catch(Exception|LinkageError error) {
+                String message=error.getMessage();
+                result.put("error",message==null || message.trim().isEmpty()?"Speech recognition failed":message);
+            }
             if(id==session) notifyListeners("phrase",result);
         });
     }
