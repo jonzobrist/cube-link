@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="310" viewBox="0 0 1200 310" role="img" aria-labelledby="title desc">
 <title id="title">Cube Link STT</title>
-<desc id="desc">A mint, cyan and magenta voxel cube next to a pixel wordmark. Offline voice typing with ESP32.</desc>
+<desc id="desc">A mint, cyan and magenta voxel cube next to a pixel wordmark. Offline voice to action with ESP32.</desc>
 <defs>
   <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" stroke="#224560" opacity=".42" fill="none"/></pattern>
   <radialGradient id="glow"><stop stop-color="#074667"/><stop offset="1" stop-color="#070b19"/></radialGradient>
@@ -30,6 +30,6 @@
 <g font-family="DejaVu Sans Mono,monospace">
 <path d="M1004 90h126l-12 84H992z" stroke="#ff53ae" fill="#2c132f" stroke-width="3"/>
 <text x="1060" y="150" text-anchor="middle" fill="#ff7ec9" font-size="49" font-weight="bold">STT</text>
-<text x="340" y="230" fill="#b6dbe9" font-size="32" letter-spacing="1.4">Offline voice typing with <tspan fill="#74ffd1" font-weight="bold">ESP32</tspan></text>
+<text x="340" y="230" fill="#b6dbe9" font-size="32" letter-spacing="1.4">Offline voice to action with <tspan fill="#74ffd1" font-weight="bold">ESP32</tspan></text>
 </g><rect x="992" y="215" width="7" height="8" fill="#4cefff"/><rect x="1005" y="210" width="7" height="18" fill="#4cefff"/><rect x="1018" y="203" width="7" height="32" fill="#4cefff"/><rect x="1031" y="212" width="7" height="14" fill="#4cefff"/><rect x="1044" y="206" width="7" height="26" fill="#7bffce"/><rect x="1057" y="195" width="7" height="48" fill="#7bffce"/><rect x="1070" y="208" width="7" height="22" fill="#7bffce"/><rect x="1083" y="214" width="7" height="10" fill="#7bffce"/><rect x="1096" y="204" width="7" height="30" fill="#ff60bf"/><rect x="1109" y="211" width="7" height="16" fill="#ff60bf"/><rect x="1122" y="215" width="7" height="8" fill="#ff60bf"/>
 </svg>

@@ -112,4 +112,33 @@ body:not(.cyber) #toggle[aria-pressed=true]{background:#ffab92}
 #pirateLevel{float:right;color:var(--mint);font-weight:700}
 #piratePanel .scale{display:flex;justify-content:space-between;color:var(--muted);font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.06em}
 #piratePanel .scale span:last-child{color:var(--pink)}
-#flavorSample{border-left:3px solid var(--cyan);padding:.4rem .75rem;color:var(--cyan)}
+#flavorEngine{border-left:3px solid var(--cyan);padding:.4rem .75rem;color:var(--cyan)}
+
+/* The remote reuses the voice panel's neon palette and alternate classic skin. */
+#workspace,.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#workspace{margin:5px 0 16px;padding:4px;border:1px solid var(--line);background:#050e18;border-radius:10px}
+#controls::after{top:7px}
+#workspace button,.keys button{margin:0;min-height:48px;padding:8px 3px;color:var(--ice);background:#112438;border:1px solid #31526b}
+#workspace button{font:800 .92rem var(--display);letter-spacing:.05em;background:transparent;color:var(--muted);border-color:transparent}
+#workspace [aria-pressed=true],.clicks button:first-child{color:#031722;background:var(--cyan)}
+#workspace #remoteTab[aria-pressed=true]{background:var(--mint)}
+#remoteStatus{color:var(--mint);font:500 .85rem/1.45 var(--mono)}
+#remoteDeck{padding:0;border:0;min-width:0;margin:0}
+.padHeading{display:flex;align-items:center;justify-content:space-between}
+#sensitivity{width:8.4rem;margin:0 0 9px;min-height:46px;padding-block:8px}
+#touchpad{display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;position:relative;
+  padding:10px;min-height:clamp(170px,27dvh,310px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  color:var(--cyan);border:1px solid #327b92;border-radius:4px 17px;background:#061321}
+.cyber #touchpad{background:radial-gradient(ellipse,#1feaff19,transparent 72%),radial-gradient(#31738a88 1px,transparent 1px) center / 16px 16px,#061321}
+#touchpad svg{width:64px;filter:drop-shadow(0 0 8px #49eaff66)}
+#touchpad span{font-size:.9rem;color:var(--ice);background:#07111edd;padding:3px 8px;border-radius:6px}
+#touchpad[data-mode=move],#touchpad[data-mode=tap]{border-color:var(--mint);color:var(--mint)}
+#touchpad[data-mode=scroll]{color:var(--pink);border-color:var(--pink)}
+.keys{margin:8px 0}
+.two{margin-bottom:17px}
+.keys.media{grid-template-columns:repeat(3,minmax(0,1fr))}
+.keys.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.keys.arrows button{font-size:1.45rem;color:var(--cyan)}
+.keys button[data-action=play],.clicks button:last-child{color:var(--pink);border-color:var(--pink);background:#241627}
+.keys button:active:not(:disabled){background:var(--mint);color:#051920}
+@media(max-width:375px){.keys button{font-size:.9rem}}

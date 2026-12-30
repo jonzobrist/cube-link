@@ -1,3 +1,4 @@
+import {remotePacket, remoteQueue, bindPad} from './remote.js'
 import {flavors, flavorDraft} from './pirate.js'
 import {bindTalk} from './hold.js'
 import { CapacitorHttp, Capacitor, registerPlugin } from '@capacitor/core'
@@ -128,15 +129,8 @@ function updatePirate() {
   pirateRange.setAttribute('aria-valuetext',label)
   el('pirateSummary').textContent='⚡ Flavortown · '+(pirateOn.checked?style().name+' · '+label:'Off')
   pirateInstall.hidden=installed || flavor.value!=='pirate'
-  const sample=el('flavorSample')
-  const selected=flavor.value
-  if(selected==='pirate' && installed && strength>1) {
-    sample.textContent='Pirate T5 · Preview a sample to run the model.'
-  } else {
-    void flavorDraft('Hello friend, can you help me?',selected,strength,undefined).then(result=>{
-      if(selected===flavor.value && strength===Number(pirateRange.value)) sample.textContent=result.text
-    })
-  }
+  el('flavorEngine').textContent=flavor.value==='pirate' && installed && strength>1 ?
+    'Pirate T5 · On device' : 'Built-in · On device'
   syncButtons()
 }
 function forgetPirate() {
@@ -199,6 +193,54 @@ typeDraft.onclick=()=>{
   draft.value=''
   syncButtons()
 }
+const voiceTab=el('voiceTab') as HTMLButtonElement
+const remoteTab=el('remoteTab') as HTMLButtonElement
+const deck=el('remoteDeck') as HTMLFieldSetElement
+const sensitivity=el('sensitivity') as HTMLSelectElement
+const savedSpeed=localStorage.getItem('pointer-speed')
+if(savedSpeed && ['0.6','1.6','3'].includes(savedSpeed)) sensitivity.value=savedSpeed
+sensitivity.onchange=()=>localStorage.setItem('pointer-speed',sensitivity.value)
+const actions=remoteQueue()
+let remoteOpen=false, remoteCapable=false, usbMissing=false
+const canControl=()=>remoteOpen && active && remoteCapable && !usbMissing &&
+  !document.hidden && !deck.disabled && !provisioning
+const resetPad=bindPad(el('touchpad'),canControl,()=>Number(sensitivity.value),queueRemote)
+function cancelRemote() {
+  actions.clear()
+  resetPad()
+}
+function syncRemote(locked:boolean) {
+  remoteTab.disabled=locked || configuring || !!draft.value
+  deck.disabled=remoteTab.disabled || !active || !remoteCapable || usbMissing || !remoteOpen
+  if(deck.disabled) cancelRemote()
+  el('voiceView').hidden=remoteOpen
+  el('remoteView').hidden=!remoteOpen
+  el('keyboard').hidden=remoteOpen || output.value!=='android'
+  voiceTab.setAttribute('aria-pressed',String(!remoteOpen))
+  remoteTab.setAttribute('aria-pressed',String(remoteOpen))
+  const hint=!active?'Connect an ESP32-S3 running 4.0 to use Remote.':
+    !remoteCapable?'Remote needs ESP32-S3 firmware 4.0. Voice remains available.':
+    usbMissing?'Connect the S3 to a computer with a USB data cable.':
+    deck.disabled?'Remote paused':'USB HID · Mouse + keys + media'
+  if(el('remoteStatus').textContent!==hint) el('remoteStatus').textContent=hint
+}
+voiceTab.onclick=()=>{remoteOpen=false; syncButtons()}
+remoteTab.onclick=()=>{if(!remoteTab.disabled) {remoteOpen=true; syncButtons()}}
+deck.onclick=e=>{
+  const action=(e.target as HTMLElement).closest('button')?.dataset.action
+  if(action) queueRemote(remotePacket(action))
+}
+function queueRemote(body:Uint8Array) {
+  if(!canControl()) return
+  if(!actions.push(body)) {
+    cancelRemote()
+    el('remoteStatus').textContent='Input paused. Try one action at a time.'
+    return
+  }
+  void pump()
+}
+window.addEventListener('blur',cancelRemote)
+
 function syncButtons() {
   document.body.classList.toggle('connected',active)
   el('disconnect').hidden=!active
@@ -208,9 +250,9 @@ function syncButtons() {
   el('piratePanel').hidden=!android || output.value!=='computer'
   el('pirateTools').hidden=!pirate()
   const locked=rewriting || provisioning || starting || live || draining || sendRequested || !!phrases.length
+  syncRemote(locked)
   pirateInstall.disabled=locked || configuring
   pirateOn.disabled=locked || configuring || !!draft.value
-  el('pirateDemo').hidden=!pirate() || locked || !!draft.value
   flavor.disabled=locked || configuring
   pirateRange.disabled=locked || configuring
   rewriteDraft.disabled=locked || !printable(draft.value)
@@ -309,11 +351,6 @@ if(android) {
     updatePirate()
   }
   rewriteDraft.onclick=()=>void rewrite()
-  el('pirateDemo').onclick=()=>{
-    if(!pirate() || draft.value || live || draining || rewriting) return
-    draft.value='Hello friend, can you help me?'
-    void rewrite()
-  }
   restoreDraft.onclick=()=>{
     if(!original || rewriting) return
     draft.value=original
@@ -402,7 +439,7 @@ if(android) {
 }
 showOutput()
 async function changeMic(press?:AbortSignal) {
-  if(rewriting || (pirate() && draft.value && !live) || provisioning || configuring || starting || draining || sendRequested) return
+  if(remoteOpen || rewriting || (pirate() && draft.value && !live) || provisioning || configuring || starting || draining || sendRequested) return
   if(!active) {el('status').textContent='Connect your cube first.';return}
   const run=generation
   starting=true
@@ -556,10 +593,13 @@ async function authenticate(check:()=>void) {
     await save('owner',owner)
   }
 }
+function revision(n:Uint8Array) {
+  return n.length===16 && n[0]===1 && n[1]===67 && n[2]===76 ? n[3]-48 : 0
+}
 async function write(check?:()=>void) {
   const current=epoch
   let n=await nonce()
-  const clock=check && n[1]===67 && n[2]===76 && n[3]===53 && utcPacket()
+  const clock=check && [5,6].includes(revision(n)) && utcPacket()
   if(clock && owner && n[0]===1) {
     check?.()
     if(document.hidden || current!==epoch) throw Error("Connection interrupted")
@@ -571,6 +611,10 @@ async function write(check?:()=>void) {
   if(document.hidden || current!==epoch) throw Error("Connection interrupted")
   if(!owner || n[0]!==1) throw Error('Scan the new pairing code.')
   await exchange(sign(owner.key,n,message()))
+  if(check) {
+    check()
+    remoteCapable=revision(n)===6
+  }
 }
 // Only a live, authenticated session can grant a one-shot foreground reconnect.
 // Keep it in memory so a cold launch never initiates a connection.
@@ -587,6 +631,8 @@ async function releaseLink(reason:string) {
   hideKey()
   connect.disabled=true
   active = false
+  remoteOpen=remoteCapable=usbMissing=false
+  cancelRemote()
   el('wifiPanel').hidden=el('linkInfo').hidden=true
   wifiPass.value=''
   el('wifiResult').textContent=''
@@ -695,7 +741,7 @@ async function sendLine(line:string) {
   const run=generation
   const current=owner!
   let n=await nonce()
-  const modern=n[1]===67 && n[2]===76 && (n[3]===52 || n[3]===53)
+  const modern=[4,5,6].includes(revision(n))
   let lastLevel=Date.now()
   async function frame(body:Uint8Array,more:boolean) {
     if(run!==generation || !active || document.hidden || current!==owner) throw Error('Disconnected')
@@ -719,15 +765,22 @@ async function sendLine(line:string) {
   }
 }
 let last=0
-setInterval(async()=>{
+async function pump() {
   const enter=sendRequested && !draining && !phrases.length
-  if(document.hidden || !active || busy || provisioning || (!enter && !phrases.length && !dirty && !live && Date.now()-last<4000)) return
+  if(document.hidden || !active || busy || provisioning || (!actions.pending && !enter && !phrases.length && !dirty && !live && Date.now()-last<4000)) return
   busy=true
   last=Date.now()
   const run=generation
   const phrase=phrases[0]
+  const action=actions.take()
   try {
-    if(phrase) {
+    if(action) {
+      if(!canControl() || !actions.current(action)) return
+      const n=await nonce()
+      if(!canControl() || !actions.current(action) || run!==generation) return
+      if(revision(n)!==6) throw Error('Remote unavailable')
+      await exchange(sign(owner!.key,n,action.data))
+    } else if(phrase) {
       await sendLine(phrase)
       if(run!==generation) return
       phrases.shift()
@@ -742,19 +795,28 @@ setInterval(async()=>{
     } else { await write();dirty=false; if(device && !live) await readLinkInfo() }
   } catch {
     if(run!==generation) return
-    if(active && (phrase || enter)) {
+    if(active && action) {
+      cancelRemote()
+      await closeLink('Remote input unconfirmed. Check USB and reconnect.')
+    } else if(active && (phrase || enter)) {
       // An acknowledgement could have been lost. Never retry an Enter.
       stopMic()
       el('delivery').textContent='Delivery unconfirmed. Check the receiver before retrying.'
     } else if(active) await closeLink('Connection lost. Check the display and reconnect.')
-  } finally {busy=false;syncButtons()}
-},60)
+  } finally {
+    busy=false
+    if(!action) syncButtons()
+    if(actions.pending && canControl()) void pump()
+  }
+}
+setInterval(pump,60)
 
 async function readLinkInfo() {
   const id=device
   try {
     const data=await BleClient.read(id,service,service.replace('5040','5043'))
     if(!active || device!==id || data.byteLength!==2) return
+    usbMissing=!data.getUint8(1)
     el('wifiPanel').hidden=el('linkInfo').hidden=false
     const wifi=['No saved network','Searching for Wi-Fi','Wi-Fi connected'][data.getUint8(0)]
     el('linkInfo').textContent=wifi+' · '+(data.getUint8(1)?'USB keyboard ready':'USB unavailable · check cable or C6 receiver')

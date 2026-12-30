@@ -20,6 +20,43 @@
 <p id="saved"></p>
 <button id="connect">Connect</button></section>
 <section id="controls">
+<nav id="workspace" aria-label="Controller">
+<button id="voiceTab" aria-pressed="true" aria-controls="voiceView">Voice</button>
+<button id="remoteTab" aria-pressed="false" aria-controls="remoteView">Remote</button>
+</nav>
+<div id="remoteView" hidden>
+<p id="remoteStatus" role="status"></p>
+<fieldset id="remoteDeck" disabled aria-label="USB remote">
+<div class="padHeading"><small>Touchpad</small>
+<select id="sensitivity" aria-label="Pointer speed"><option value="0.6">Fine</option><option value="1.6" selected>Normal</option><option value="3">Fast</option></select></div>
+<div id="touchpad" role="group" aria-label="Touchpad. Use the buttons below as an alternative.">
+<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
+<circle cx="32" cy="32" r="21" stroke-dasharray="29 4"/>
+<path d="M32 3v14m0 30v14M3 32h14m30 0h14"/>
+<path d="m29 28 2 13 4-5 6-2z" fill="currentColor"/></svg>
+<span>Tap to click · Two fingers to scroll</span>
+</div>
+<div class="keys clicks"><button data-action="left">Left click</button><button data-action="right">Right click</button></div>
+<div class="keys two"><button data-action="up">↑ Scroll up</button><button data-action="down">↓ Scroll down</button></div>
+<small>Media</small>
+<div class="keys media">
+<button data-action="previous">Previous</button><button data-action="play">Play / pause</button><button data-action="next">Next</button>
+<button data-action="quieter" aria-label="Volume down">Vol −</button><button data-action="mute">Mute</button><button data-action="louder" aria-label="Volume up">Vol +</button>
+</div>
+<details><summary>Precision pointer &amp; keyboard</summary>
+<small>Move one step</small>
+<div class="keys four arrows">
+<button data-action="west" aria-label="Move pointer left">←</button><button data-action="north" aria-label="Move pointer up">↑</button><button data-action="south" aria-label="Move pointer down">↓</button><button data-action="east" aria-label="Move pointer right">→</button>
+</div>
+<small>Keyboard</small>
+<div class="keys four">
+<button data-action="arrowLeft" aria-label="Left arrow key">←</button><button data-action="arrowUp" aria-label="Up arrow key">↑</button><button data-action="arrowDown" aria-label="Down arrow key">↓</button><button data-action="arrowRight" aria-label="Right arrow key">→</button>
+<button data-action="esc">Esc</button><button data-action="tab">Tab</button><button data-action="backspace" aria-label="Backspace">⌫</button><button data-action="space">Space</button>
+<button data-action="home">Home</button><button data-action="pageUp" aria-label="Page up">Pg ↑</button><button data-action="pageDown" aria-label="Page down">Pg ↓</button><button data-action="end">End</button>
+</div></details>
+</fieldset>
+</div>
+<div id="voiceView">
 <small>OUTPUT</small>
 <select aria-label="Output" id="output"><option value="computer">Computer keyboard · USB</option><option value="android">Android keyboard</option><option value="visual">Animation only</option></select>
 <small id="model" hidden>English · Offline</small>
@@ -37,10 +74,9 @@
 <label>Strength <output id="pirateLevel" for="pirateRange"></output>
 <input type="range" min="1" max="3" value="2" step="1" id="pirateRange"></label>
 <div class="scale"><span>Mild</span><span>Bold</span><span>Electric</span></div>
-<p id="flavorSample"></p>
+<p id="flavorEngine"></p>
 <p>Changes the words you type. Review every draft before sending.</p>
 <button id="pirateInstall">Optional · Download Pirate T5 · 61 MB</button>
-<button id="pirateDemo" hidden>Preview a sample</button>
 <p id="pirateStatus" role="status"></p>
 </details>
 <div id="live"><button id="toggle" disabled aria-pressed="false">Hold to talk</button>
@@ -86,7 +122,7 @@
 <button id="applyModel">Run Auto</button>
 <p id="modelStatus" role="status"></p>
 <p>Offline downloads require internet. After setup, those models keep speech on your phone. ZONOS3-Small needs a network path to Zyphra Cloud or your own server.</p>
-</details></section>
+</details></div></section>
 <button id="disconnect" hidden>Disconnect cube</button>
 <section id="keyboard" hidden><small>OFFLINE DICTATION</small><p>Enable Cube Link STT in Android settings. Choose it in any text field, then hold the talk button and release to finish.</p><button id="enable">Enable keyboard</button><button id="choose">Choose keyboard</button><p>English • up to 20 seconds per phrase. NVIDIA Parakeet and Tiny (CC BY 4.0), Cohere Nano (Apache 2.0). INT8 conversions by SPE Labs. Optional ZONOS3-Small (Apache 2.0) sends audio to Zyphra Cloud or a self-hosted server.</p></section>
 <details id="wifiPanel" hidden><summary>Set up cube Wi-Fi</summary>

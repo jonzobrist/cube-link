@@ -41,7 +41,7 @@ final class CubeStream extends BluetoothGattCallback {
                     if(!gatt.readCharacteristic(nonce)) break;
                     byte[] challenge=await();
                     if(challenge.length!=16 || challenge[0]!=1) break;
-                    if(!synced && challenge[1]==67 && challenge[2]==76 && challenge[3]==53) {
+                    if(!synced && challenge[1]==67 && challenge[2]==76 && (challenge[3]==53 || challenge[3]==54)) {
                         long t=System.currentTimeMillis()/1000;
                         if(t>=0x60000000L && t<0xa0000000L)
                             body=new byte[]{(byte)(t>>>24),(byte)(t>>>16),(byte)(t>>>8),(byte)t};
